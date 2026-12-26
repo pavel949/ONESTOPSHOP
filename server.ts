@@ -4,6 +4,7 @@ import {registerLifestyleIssues} from './server/lifestyleIssues';
 import {registerLifestylePages,listPublishedLifestyle,lifestyleSitemapEntries} from './server/lifestyleSeo';
 import {registerLifestyleCms} from './server/lifestyleCms';
 import {registerLifestyleEventIntake} from './server/lifestyleEventIntake';
+import {registerLifestyleEditorialOps} from './server/lifestyleEditorialOps';
 import {estimateTransfer,loadTransferTerms} from './server/airportTransfer'
 import {changeExperienceProposal} from './server/experienceProposal'
 import {registerLayantara} from './server/layantara'
@@ -132,6 +133,7 @@ registerLifestyleCms(app);
 registerLifestyleEventIntake(app);
 registerPartnerInvites(app);
 registerLifestyleIssues(app);
+registerLifestyleEditorialOps(app);
 registerKyc(app);
 app.post('/api/crm/link-contact',async(req,res)=>{
   const database=ledgerDb();

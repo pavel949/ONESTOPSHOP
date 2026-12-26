@@ -2,16 +2,18 @@ import {useEffect,useState} from 'react';
 import {APIProvider,Map,AdvancedMarker,InfoWindow,useMap} from '@vis.gl/react-google-maps';
 import {useMapsApiKey} from '../services/mapsKey';
 import {type Item,type Destination,type Language} from '../domain/edition';
+// Article-level coordinates (main) first; event-level coordinates are the older shape.
+const point=(i:Item)=>i.article?.coordinates||i.article?.event?.coordinates;
 import {safeLifestyleUrl} from '../domain/lifestyle';
 
 function Fit({items}:{items:Item[]}){
   const map=useMap();
-  const key=items.map(i=>i.key+JSON.stringify(i.article?.event?.coordinates)).join('|');
+  const key=items.map(i=>i.key+JSON.stringify(point(i))).join('|');
   useEffect(()=>{
     if(!map||!items.length)return;
     const bounds=new google.maps.LatLngBounds();
-    items.forEach(i=>bounds.extend(i.article!.event!.coordinates!));
-    if(items.length===1){map.setCenter(items[0].article!.event!.coordinates!);map.setZoom(14);}
+    items.forEach(i=>bounds.extend(point(i)!));
+    if(items.length===1){map.setCenter(point(items[0])!);map.setZoom(14);}
     else map.fitBounds(bounds,48);
   },[map,key]);
   return null;
@@ -20,7 +22,7 @@ export default function LifestyleEventMap({items,destination,locale}:{items:Item
   const t=(ru:string,en:string)=>locale==='ru'?ru:en;
   const key=useMapsApiKey();
   const [error,setError]=useState(false),[ready,setReady]=useState(false),[selected,select]=useState<string|null>(null);
-  const points=items.filter(i=>i.article?.event?.coordinates);
+  const points=items.filter(i=>point(i));
   const current=points.find(i=>i.key===selected);
   useEffect(()=>{
     if(!key||ready||error)return;
@@ -30,10 +32,10 @@ export default function LifestyleEventMap({items,destination,locale}:{items:Item
   return <section className="rounded-card border border-line p-3 mb-4 space-y-3" aria-label={t('Карта событий','Event map')}>
     {key&&!error&&points.length>0?<div className="h-80 rounded-ctl overflow-hidden">
       <APIProvider apiKey={key} language={locale} region={destination==='phuket'?'TH':'ID'} onError={()=>setError(true)}>
-        <Map mapId="DEMO_MAP_ID" defaultCenter={points[0].article!.event!.coordinates!} defaultZoom={12} onTilesLoaded={()=>setReady(true)} gestureHandling="cooperative" streetViewControl={false} mapTypeControl={false}>
+        <Map mapId="DEMO_MAP_ID" defaultCenter={point(points[0])!} defaultZoom={12} onTilesLoaded={()=>setReady(true)} gestureHandling="cooperative" streetViewControl={false} mapTypeControl={false}>
           <Fit items={points}/>
-          {points.map(i=><AdvancedMarker key={i.key} position={i.article!.event!.coordinates!} title={i.title} onClick={()=>select(i.key)}/>)}
-          {current&&<InfoWindow position={current.article!.event!.coordinates!} onCloseClick={()=>select(null)}>
+          {points.map(i=><AdvancedMarker key={i.key} position={point(i)!} title={i.title} onClick={()=>select(i.key)}/>)}
+          {current&&<InfoWindow position={point(current)!} onCloseClick={()=>select(null)}>
             <a className="text-brand font-semibold" href={current.href}>{current.title}</a>
           </InfoWindow>}
         </Map>

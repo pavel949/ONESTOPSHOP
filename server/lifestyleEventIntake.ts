@@ -153,7 +153,7 @@ export function registerLifestyleEventIntake(app:Express){
     const {observeEventSnapshot}=await import('./lifestyleEventWatch');
     return observeEventSnapshot(db,actor,dest,{id,data:source},rows);
   }));
-  app.post('/api/lifestyle/:destination/event-submissions',wrap(false,true,async(req,db,actor,dest)=>{
+  app.post('/api/lifestyle/:destination/event-intake/submissions',wrap(false,true,async(req,db,actor,dest)=>{
     const candidate=eventCandidate(dest,req.body);
     const id=hash(actor.uid,candidate.id);
     const reference=db.doc(root(dest)+'/eventSubmissions/'+id);

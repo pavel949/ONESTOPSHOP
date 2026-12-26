@@ -222,7 +222,11 @@ function lazyRetry<T extends React.ComponentType<any>>(
 }
 
 // Below the fold on home, or only inside drawers that are lazy themselves.
+const DailyDestinationHome = lazyRetry(() => import('./components/DailyDestinationHome'), '/src/components/DailyDestinationHome.tsx');
 const DestinationDiscovery = lazyRetry(() => import('./components/DestinationDiscovery'), '/src/components/DestinationDiscovery.tsx');
+import { usePublishedArticles } from './components/LifestyleSuggestions';
+import { lifestyleGuides } from './domain/lifestyleGuides';
+import type { ParsedSearchIntent } from './domain/searchIntent';
 const TripPlan = lazyRetry(() => import('./components/TripPlan'), '/src/components/TripPlan.tsx');
 import type { TripChoice } from './components/TripPlan';
 import { enquirySteps, isTripTask, noteAsked, ownTask, stepOfCategory, tripDetails, tripTaskId, type StepLookup, type Trip } from './domain/tripPlan';
@@ -439,6 +443,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   );
   const nextSearch = useRef<HeroSearchPayload | undefined>(undefined);
   const pendingAptRef = useRef<string | null>(null);
+  const pendingEventParamsRef = useRef<Record<string, string> | null>(null);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [authHeaderHint, setAuthHeaderHint] = useState<{ firstName: string; initials: string } | null>(() => {
@@ -2025,17 +2030,31 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     return {projects, sales, tours, services, providers, fleet, cars, yachts};
   }, [propertyComplexes, guestOfferings, catalogVerticals, charters, serviceProviders, activeDestinationId, reviews, guideLinks]);
 
+  const editorialFeedDest = activeDestinationId === 'bali' ? 'bali' : 'phuket';
+  const { articles: publishedLifestyleArticles } = usePublishedArticles(editorialFeedDest, 100);
+  const destinationEvents = useMemo(
+    () => (activeDestinationId === 'phuket' || activeDestinationId === 'bali' ? publishedLifestyleArticles : []),
+    [activeDestinationId, publishedLifestyleArticles],
+  );
+  const destinationPlaces = useMemo(
+    () => (activeDestinationId === 'phuket' ? lifestyleGuides(lang === 'ru' ? 'ru' : 'en') : []),
+    [activeDestinationId, lang],
+  );
+
   const searchSources = useMemo<SearchSources>(() => ({
     verticals: catalogVerticals,
     complexes: market.projects, stays: [], investments: [],
     offerings: [...market.tours, ...market.services],
     serviceIds: new Set(market.services.map(o => o.id)),
     saleIds: new Set(market.sales.map(o => o.id)),
-    charters: market.fleet, providers: market.providers, situations: situations.map((s) => {
+    charters: market.fleet, providers: market.providers,
+    events: destinationEvents,
+    places: destinationPlaces,
+    situations: situations.map((s) => {
       const c = chapters.find((x) => x.id === s.chapter)!;
       return { id: s.id, titleRu: s.ru, titleEn: s.en, problemRu: c.ru, problemEn: c.en, category: s.words ?? '' };
     }),
-  }), [market,catalogVerticals,situations]);
+  }), [market, catalogVerticals, situations, destinationEvents, destinationPlaces]);
 
   // Read only approved listings. Keep booking and account state in the active region.
   const regionalSources=useMemo(()=>new Map(destinations.map(({id})=>{
@@ -2101,6 +2120,64 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       setActiveTab('stays');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+  };
+
+  const EVENT_QUERY_KEYS = ['when', 'area', 'cat', 'family', 'free', 'indoor', 'col', 'q'] as const;
+
+  const openEventsWithParams = (eventParams: Record<string, string>) => {
+    const clean: Record<string, string> = {};
+    for (const [k, v] of Object.entries(eventParams)) {
+      if (v && v.trim()) clean[k] = v.trim();
+    }
+    const urlParams = new URLSearchParams(window.location.search);
+    for (const k of EVENT_QUERY_KEYS) urlParams.delete(k);
+    for (const [k, v] of Object.entries(clean)) urlParams.set(k, v);
+    const qs = urlParams.toString();
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${qs ? '?' + qs : ''}`);
+    pendingEventParamsRef.current = clean;
+    const eventsNiche = niches.find((n) => n[0] === 'experiences' && n[1] === 'events');
+    if (eventsNiche) openMarket(eventsNiche);
+    else openMarket('experiences');
+  };
+
+  const handleApplySearchIntent = (intent: ParsedSearchIntent) => {
+    const base = {
+      query: intent.cleanQuery,
+      checkInDate: '',
+      checkOutDate: '',
+      guests: 1,
+      timestamp: Date.now(),
+    };
+    if (intent.target === 'events') {
+      const params: Record<string, string> = {};
+      if (intent.when) params.when = intent.when;
+      if (intent.area) params.area = intent.area;
+      if (intent.eventCategory) params.cat = intent.eventCategory;
+      if (intent.family) params.family = '1';
+      if (intent.free) params.free = '1';
+      if (intent.indoor) params.indoor = '1';
+      if (intent.collectionId) params.col = intent.collectionId;
+      if (intent.cleanQuery) params.q = intent.cleanQuery;
+      openEventsWithParams(params);
+      return;
+    }
+    if (intent.target === 'experiences') {
+      routeHeroSearch({ ...base, marketMode: 'experiences', vertical: intent.expVertical });
+      return;
+    }
+    if (intent.target === 'services') {
+      routeHeroSearch({ ...base, marketMode: 'services', vertical: intent.svcCategory });
+      return;
+    }
+    if (intent.target === 'stays') {
+      routeHeroSearch({ ...base, marketMode: 'rent', rentalMode: intent.rentalMode });
+      return;
+    }
+    if (intent.target === 'buy') {
+      routeHeroSearch({ ...base, marketMode: 'buy' });
+      return;
+    }
+    openSituation({ query: intent.cleanQuery });
   };
 
   const handleUpdatePartnerAccount = async (params: {
@@ -2284,6 +2361,16 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       params.set('exp', experienceVerticalFilter);
     } else {
       params.delete('exp');
+    }
+    const nextEventParams = pendingEventParamsRef.current;
+    if (activeTab === 'experiences' && experienceVerticalFilter === 'events') {
+      if (nextEventParams) {
+        for (const k of ['when', 'area', 'cat', 'family', 'free', 'indoor', 'col', 'q']) params.delete(k);
+        for (const [k, v] of Object.entries<string>(nextEventParams)) params.set(k, v);
+        pendingEventParamsRef.current = null;
+      }
+    } else {
+      for (const k of ['when', 'area', 'cat', 'family', 'free', 'indoor', 'col']) params.delete(k);
     }
     if (activeTab === 'investments') {
       params.set('inv', investmentSection);
@@ -3514,6 +3601,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             timestamp: Date.now(),
                           });
                         }}
+                        onApplyIntent={handleApplySearchIntent}
+                        onOpenEvents={() => openEventsWithParams({})}
                         onOpenSearchHit={(hit, criteria) => {
                           if (hit.group === 'rentals' && propertyComplexes.some((c) => c.id === hit.id)) {
                             const search = { ...criteria, marketMode: 'rent' as const };
@@ -3542,6 +3631,21 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
                       <MarketplaceGrid>
                         {(!catalogError||preview)&&catalogNotice}
+
+                        {homeMode === 'all' && (
+                          <Suspense fallback={null}>
+                            <DailyDestinationHome
+                              destinationId={activeDestinationId}
+                              destinationName={activeDestinationName}
+                              offerings={market.tours}
+                              charters={market.yachts}
+                              onOpenMarket={openMarket}
+                              onOpenEventsWithParams={openEventsWithParams}
+                              onOpenTripPlan={openTrip}
+                              onOpenSituations={() => openSituation()}
+                            />
+                          </Suspense>
+                        )}
 
                         {homeMode !== 'all' && !(homeMode==='rent' && activeDestinationId==='phuket') && (
                           <div className="flex flex-wrap items-center justify-between gap-2 -mb-3">

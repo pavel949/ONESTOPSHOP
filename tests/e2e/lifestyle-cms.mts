@@ -104,8 +104,8 @@ try {
   const fixtureEvent={locale:'en',title:'Acceptance workshop '+stamp,summary:'Synthetic acceptance fixture',venue:'Test hall',area:'Bang Tao',startsAt:'2099-12-26T10:00:00+07:00',endsAt:'2099-12-26T11:00:00+07:00',url:'https://example.test/events/workshop',tags:['family','free','event:workshop']};
   assert.equal((await eventRequest(intakeBase+'/sources/'+stamp,'outsider','PUT',fixtureSource)).status,403);
   assert.equal((await eventRequest(intakeBase+'/sources/'+stamp,'boss','PUT',fixtureSource)).status,200);
-  assert.equal((await eventRequest('/api/lifestyle/phuket/event-submissions',undefined,'POST',fixtureEvent)).status,401);
-  const submitted=await eventRequest('/api/lifestyle/phuket/event-submissions','outsider','POST',fixtureEvent);
+  assert.equal((await eventRequest('/api/lifestyle/phuket/event-intake/submissions',undefined,'POST',fixtureEvent)).status,401);
+  const submitted=await eventRequest('/api/lifestyle/phuket/event-intake/submissions','outsider','POST',fixtureEvent);
   assert.equal(submitted.status,200);
   const sid=(await submitted.json()).id;
   assert.equal((await eventRequest(intakeBase+'/submissions','outsider','GET')).status,403);

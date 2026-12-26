@@ -1,5 +1,5 @@
 import { sensitiveArticle } from '../domain/editionActions';
-import { sections, sectionFor, editionLink, eventCategories } from '../domain/edition';
+import { sections, sectionFor, editionLink, eventCategories as eventCategoryTags } from '../domain/edition';
 import { useState, type ReactNode } from 'react';
 import { EditorialMediaPreview } from './LifestyleMediaDesk';
 import {
@@ -13,7 +13,12 @@ import {
 } from '../domain/editorialWorkflow';
 import { limits, structureHints, toneHints } from '../domain/writingHints';
 import { Counter, Hints } from './WritingHints';
-import { lifestyleArticleUrl } from '../domain/lifestyle';
+import {
+  eventCategories,
+  eventCategoryLabels,
+  lifestyleArticleUrl,
+  type EventCategory,
+} from '../domain/lifestyle';
 
 export const deskButton =
   'inline-flex justify-center items-center gap-2 min-h-11 px-3 py-2 text-sm font-semibold rounded-ctl border border-line text-brand bg-white hover:bg-mist disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-brand';
@@ -153,14 +158,6 @@ function EventFields({
   t: Writer;
 }) {
   const event = s.event || { startsAt: '', endsAt: '' };
-  const [lat,setLat]=useState(event.coordinates?.lat.toString()||'');
-  const [lng,setLng]=useState(event.coordinates?.lng.toString()||'');
-  const savePoint=(a:string,b:string)=>{
-    setLat(a);setLng(b);
-    const x=Number(a),y=Number(b);
-    const {coordinates,...dates}=event;
-    patch({event:{...dates,...(a.trim()&&b.trim()&&Number.isFinite(x)&&Number.isFinite(y)&&Math.abs(x)<=90&&Math.abs(y)<=180?{coordinates:{lat:x,lng:y}}:{})}});
-  };
   const [timed, setTimed] = useState(event.startsAt.includes('T') || event.endsAt.includes('T'));
   const asDay = (value: string) =>
     value.includes('T') ? localDateTime(s.destination, value).slice(0, 10) : value;
@@ -189,12 +186,109 @@ function EventFields({
             set={(v) => patch({ event: { ...event, [key]: timed ? instant(s.destination, v) : v } })}
           />
         ))}
+        <Field
+          name={t('Организатор', 'Organizer')}
+          max={160}
+          value={s.organizer}
+          set={(organizer) => patch({ organizer: organizer || undefined })}
+        />
+        <label className="block min-w-0 font-semibold text-sm">
+          {t('Категория события', 'Event category')}
+          <select
+            className={deskField}
+            value={s.eventCategory || ''}
+            onChange={(e) => patch({ eventCategory: (e.target.value || undefined) as EventCategory | undefined })}
+          >
+            <option value="">{t('Не указана', 'Not specified')}</option>
+            {eventCategories.map((cat) => (
+              <option key={cat} value={cat}>
+                {t(eventCategoryLabels[cat][0], eventCategoryLabels[cat][1])}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Field
+          name={t('Возрастные ограничения', 'Age restriction')}
+          max={80}
+          placeholder={t('например, 0+, 6+, 18+', 'e.g. 0+, 6+, 18+')}
+          value={s.ageRange}
+          set={(ageRange) => patch({ ageRange: ageRange || undefined })}
+        />
+        <label className="block min-w-0 font-semibold text-sm">
+          {t('Статус события', 'Event status')}
+          <select
+            className={deskField}
+            value={s.eventStatus || 'scheduled'}
+            onChange={(e) =>
+              patch({
+                eventStatus: e.target.value as 'scheduled' | 'postponed' | 'cancelled',
+              })
+            }
+          >
+            <option value="scheduled">{t('Запланировано', 'Scheduled')}</option>
+            <option value="postponed">{t('Перенесено', 'Postponed')}</option>
+            <option value="cancelled">{t('Отменено', 'Cancelled')}</option>
+          </select>
+        </label>
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <label className="inline-flex cursor-pointer items-center gap-2 text-sm rounded-ctl min-h-11 px-3 border border-line has-checked:bg-mist">
+          <input
+            type="checkbox"
+            className="size-4 accent-brand"
+            checked={Boolean(s.isFree)}
+            onChange={(e) => patch({ isFree: e.target.checked })}
+          />
+          {t('Бесплатное мероприятие', 'Free event')}
+        </label>
+        <label className="inline-flex cursor-pointer items-center gap-2 text-sm rounded-ctl min-h-11 px-3 border border-line has-checked:bg-mist">
+          <input
+            type="checkbox"
+            className="size-4 accent-brand"
+            checked={Boolean(s.registrationRequired)}
+            onChange={(e) => patch({ registrationRequired: e.target.checked })}
+          />
+          {t('Нужна предварительная регистрация', 'Registration required')}
+        </label>
       </div>
       <div className={two}>
-        <Field name={t('Широта (необязательно)','Latitude (optional)')} value={lat} set={v=>savePoint(v,lng)}/>
-        <Field name={t('Долгота (необязательно)','Longitude (optional)')} value={lng} set={v=>savePoint(lat,v)}/>
+        <Field
+          name={t('Широта (lat, опционально)', 'Latitude (optional)')}
+          type="number"
+          value={s.coordinates ? String(s.coordinates.lat) : ''}
+          set={(v) => {
+            const num = Number(v);
+            if (!v.trim()) {
+              patch({ coordinates: undefined });
+              return;
+            }
+            if (Number.isFinite(num)) {
+              patch({ coordinates: { lat: num, lng: s.coordinates?.lng ?? 0 } });
+            }
+          }}
+        />
+        <Field
+          name={t('Долгота (lng, опционально)', 'Longitude (optional)')}
+          type="number"
+          value={s.coordinates ? String(s.coordinates.lng) : ''}
+          set={(v) => {
+            const num = Number(v);
+            if (!v.trim()) {
+              patch({ coordinates: undefined });
+              return;
+            }
+            if (Number.isFinite(num)) {
+              patch({ coordinates: { lat: s.coordinates?.lat ?? 0, lng: num } });
+            }
+          }}
+        />
+        <Field
+          name={t('ID бронируемого предложения (только при наличии)', 'Bookable offering ID (only if bookable)')}
+          max={128}
+          value={s.bookableOfferingId}
+          set={(bookableOfferingId) => patch({ bookableOfferingId: bookableOfferingId || undefined })}
+        />
       </div>
-      {(lat||lng)&&!event.coordinates&&<p role="status" className="text-sm text-ochre">{t('Для карты нужны корректные широта и долгота.','The map needs valid latitude and longitude.')}</p>}
     </>
   );
 }
@@ -332,7 +426,7 @@ const prompts: Record<string, [string, string]> = {
 type EditorProps = { article: Story; patch: (p: Partial<Story>) => void; t: Writer; library: () => void };
 export function StoryEditor({ article: s, patch, t, library }: EditorProps) {
   const visibleSection = sections[sectionFor(s.topic, s.kind)];
-  const choices = s.kind==='event'?{...flags,...eventCategories}:flags;
+  const choices = s.kind==='event'?{...flags,...eventCategoryTags}:flags;
   const tags = (s.tags || []).filter((key) => Object.hasOwn(choices, key));
   const extra = (s.tags || []).filter((key) => !Object.hasOwn(choices, key));
   const source = (index: number, part: Partial<Story['sources'][number]>) =>

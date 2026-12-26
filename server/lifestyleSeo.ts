@@ -81,7 +81,7 @@ function articleContent(a: LifestyleArticle, origin: string, canonical: string) 
   });
   const event = a.kind === 'event' && a.event && a.venue ?
     {'@type':'Event', name:a.title, startDate:a.event.startsAt, endDate:a.event.endsAt,
-      location:{'@type':'Place', name:a.venue, ...(a.event.coordinates?{geo:{'@type':'GeoCoordinates',latitude:a.event.coordinates.lat,longitude:a.event.coordinates.lng}}:{}), ...(publicUrl(a.mapUrl) ? {hasMap:a.mapUrl} : {})}} : undefined;
+      location:{'@type':'Place', name:a.venue, ...((a.coordinates||a.event.coordinates)?{geo:{'@type':'GeoCoordinates',latitude:(a.coordinates||a.event.coordinates)!.lat,longitude:(a.coordinates||a.event.coordinates)!.lng}}:{}), ...(publicUrl(a.mapUrl) ? {hasMap:a.mapUrl} : {})}} : undefined;
   const schema = {
     '@context':'https://schema.org', '@type':a.kind === 'news' ? 'NewsArticle' : 'Article',
     headline:a.title, description:a.summary, inLanguage:a.locale, mainEntityOfPage:canonical,

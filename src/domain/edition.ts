@@ -92,18 +92,38 @@ export function editionFilters(params:URLSearchParams) {
   filterKeys.forEach(k=>{const value=params.get(k)?.trim(); if(value)result.set(k,value.slice(0,100))});
   return result;
 }
+export function isUpcomingEvent(article: LifestyleArticle, day: string, destination: Destination) {
+  if (article.kind !== 'event' || !article.event) return false;
+  if (article.eventPast || article.eventStatus === 'cancelled') return false;
+  const ends = article.event.endsAt;
+  const endDay = ends.length === 10 ? ends : editionDay(destination, new Date(ends));
+  return endDay >= day;
+}
+export function isEventFree(article?: LifestyleArticle) {
+  if (!article) return false;
+  if (article.isFree === true) return true;
+  if (article.tags?.some((t) => t.toLowerCase() === 'free')) return true;
+  return false;
+}
+export function eventNeedsRegistration(article?: LifestyleArticle) {
+  if (!article) return false;
+  if (article.registrationRequired === true) return true;
+  return !!article.tags?.some((t) => t.toLowerCase() === 'reservation');
+}
 export function withinPeriod(item:Item, when:string, day:string, destination:Destination) {
   if(!when)return true;
   const a=item.article;
   const tags=a?.tags?.map(t=>t.toLowerCase())||[];
-  if (when==='family')return tags.includes('family') || tags.includes('event:family') || !!a?.audience.some(v=>/^famil(y|ies)$/i.test(v)) || a?.topic==='family' || ['phuket-school-shortlist','phuket-kata-morning'].includes(item.guideId||'');
-  if (['free','indoor','accessible','reservation'].includes(when))return tags.includes(when);
+  if (when==='family')return tags.includes('family') || tags.includes('event:family') || a?.eventCategory==='family' || !!a?.audience.some(v=>/^famil(y|ies)$/i.test(v)) || a?.topic==='family' || ['phuket-school-shortlist','phuket-kata-morning'].includes(item.guideId||'');
+  if (when==='free')return isEventFree(a);
+  if (when==='reservation')return eventNeedsRegistration(a);
+  if (['indoor','accessible'].includes(when))return tags.includes(when);
   const exactDate = /^\d{4}-\d{2}-\d{2}$/.test(when);
-  if (!a?.event || a.eventPast || (!exactDate && !['weekend','today','tomorrow'].includes(when))) return false;
+  if (!a?.event || a.eventPast || a.eventStatus === 'cancelled' || (!exactDate && !['weekend','today','tomorrow','week'].includes(when))) return false;
   const offset=(6-new Date(day+'T12:00:00Z').getUTCDay()+7)%7;
   const plus=(n:number)=>new Date(Date.parse(day)+n*86400000).toISOString().slice(0,10);
   const start=exactDate?when:when==='weekend'?plus(offset===6?0:offset):when==='tomorrow'?plus(1):day;
-  const end=exactDate?when:when==='weekend'?plus(offset===6?0:offset+1):start;
+  const end=exactDate?when:when==='weekend'?plus(offset===6?0:offset+1):when==='week'?plus(6):start;
   const local=(date:string)=>date.length===10?date:editionDay(destination,new Date(date));
   return local(a.event.startsAt)<=end && local(a.event.endsAt)>=start;
 }
@@ -118,15 +138,17 @@ export function matchItem(item:Item, topic:string, params:URLSearchParams, day:s
     if(!validEventDay(date)||!withinPeriod(item,'today',date,destination))return false;
   }
   const category=params.get('eventCategory');
-  if(category&&(!Object.hasOwn(eventCategories,category)||!a?.tags?.includes(category)))return false;
+  if(category&&(!Object.hasOwn(eventCategories,category)||!(a?.tags?.includes(category)||a?.eventCategory===category.slice(6))))return false;
   for(const flag of ['family','free','indoor']){
     if(params.has(flag)&&(params.get(flag)!=='1'||!withinPeriod(item,flag,day,destination)))return false;
   }
   if(params.get('area') && areaKey(params.get('area')!)!==areaKey(item.area))return false;
   if(params.get('kind') && params.get('kind')!==(a?.kind||'guide'))return false;
   if(params.get('audience') && !a?.audience.includes(params.get('audience')!))return false;
+  const cat=params.get('cat');
+  if(cat && a?.eventCategory!==cat && !(a?.tags||[]).map(t=>t.toLowerCase()).includes(cat.toLowerCase()))return false;
   const q=params.get('q');
-  if(q && !lifestyleRank(canonicalArea([item.title,item.summary,item.area,a?.body,a?.venue,a?.topic,...(a?.tags||[])].join(' ')),canonicalArea(q)))return false;
+  if(q && !lifestyleRank(canonicalArea([item.title,item.summary,item.area,a?.body,a?.venue,a?.organizer,a?.topic,a?.eventCategory,...(a?.tags||[])].join(' ')),canonicalArea(q)))return false;
   return withinPeriod(item,date?'':params.get('when')||'',day,destination);
 }
 

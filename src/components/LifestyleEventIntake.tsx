@@ -29,7 +29,7 @@ export function EventSubmission({destination,locale}:Props){
       cost:get('cost'),tags:[get('category'),...form.getAll('flags').map(String)].filter(Boolean)};
     setBusy(true);setStatus('');
     try{
-      await api('/api/lifestyle/'+destination+'/event-submissions','POST',payload);
+      await api('/api/lifestyle/'+destination+'/event-intake/submissions','POST',payload);
       setSent(true);setStatus(t('Предложение получено. Редакция проверит его перед публикацией.','Submission received. The editorial team will verify it before publication.'));
     }catch(e){setStatus(t('Не удалось передать событие. Проверьте поля и попробуйте ещё раз.','Could not submit the event. Check the fields and try again.'));}
     finally{setBusy(false);}

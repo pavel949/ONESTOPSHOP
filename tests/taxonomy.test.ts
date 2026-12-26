@@ -58,7 +58,18 @@ test('a scooter in the shared car and motorbike category is listed with motorbik
 });
 
 test('every niche link opens an existing category', () => {
-  const known = new Set<string>([...verticals.keys(), ...services.map(s => s.category), ...tourRoots.map(r => r.id), 'hub:yachts', 'hub:tours', 'cleaning']);
+  const known = new Set<string>([
+    ...verticals.keys(),
+    ...services.map(s => s.category),
+    ...tourRoots.map(r => r.id),
+    'events',
+    'hub:yachts',
+    'hub:tours',
+    'hub:family',
+    'hub:sports',
+    'hub:attractions',
+    'cleaning',
+  ]);
   for (const [hub, slug, , , key, value] of [...niches, monthly]) {
     assert.ok(parentHub(hub), slug);
     // Calendar entries come from the editorial CMS, not a supplier vertical.

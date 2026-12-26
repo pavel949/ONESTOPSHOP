@@ -1,7 +1,8 @@
-import type { LifestyleArticle } from '../src/domain/lifestyle';
+import { eventCategories, type LifestyleArticle } from '../src/domain/lifestyle';
 import { validLifestyleAssetReference } from './lifestyleMedia';
 
 const kinds = ['guide','news','event','review','itinerary','shortlist','interview','video','feature'] as const;
+const eventStatuses = ['scheduled','postponed','cancelled'] as const;
 export type LifestyleContent = Omit<LifestyleArticle,
   'id'|'destination'|'revision'|'status'|'updatedAt'|'publishedAt'|'eventPast'|'media'|'kind'> & {
   kind: typeof kinds[number];
@@ -35,10 +36,15 @@ const optional = (value:unknown, validator: (value:unknown)=>boolean) =>
   value === undefined || value === '' || validator(value);
 
 const privateFields = {owner:160, question:500, checkedBy:160, reviewNote:3000, visitEvidence:3000};
-const textFields = {...privateFields, disclosure:1000, correction:3000, venue:250, cost:250};
+const textFields = {
+  ...privateFields,
+  disclosure:1000, correction:3000, venue:250, cost:250,
+  organizer:160, ageRange:40,
+};
 const keys = ['locale','slug','title','summary','body','topic','audience','kind','area','author','checkedAt',
   'sources','media','relatedCategories','event','storyId','publishAt','expiresAt','nextReviewAt',
-  'tags','mapUrl', ...Object.keys(textFields)];
+  'tags','mapUrl','eventCategory','coordinates','isFree','registrationRequired','bookableOfferingId','sourceId','eventStatus',
+  ...Object.keys(textFields)];
 const mediaKeys = ['kind','url','alt','license','transcript','assetId','caption','capturedAt','credit','poster','durationSeconds'];
 
 function validContent(value: unknown, draft:boolean): value is LifestyleContent {
@@ -53,9 +59,21 @@ function validContent(value: unknown, draft:boolean): value is LifestyleContent 
     || !tags(c.audience,80) || !tags(c.relatedCategories,120) || (c.tags!==undefined && !tags(c.tags,80))) return false;
   for (const [key,size] of Object.entries(textFields)) if (c[key] !== undefined && !plain(c[key],size)) return false;
   if (!optional(c.storyId, x=>typeof x==='string' && idPattern.test(x))
+    || !optional(c.sourceId, x=>typeof x==='string' && idPattern.test(x))
+    || !optional(c.bookableOfferingId, x=>typeof x==='string' && idPattern.test(x))
+    || !optional(c.eventCategory, x=>typeof x==='string' && (eventCategories as readonly string[]).includes(x))
+    || !optional(c.eventStatus, x=>typeof x==='string' && (eventStatuses as readonly string[]).includes(x))
+    || (c.isFree !== undefined && typeof c.isFree !== 'boolean')
+    || (c.registrationRequired !== undefined && typeof c.registrationRequired !== 'boolean')
     || !optional(c.mapUrl, https) || !optional(c.nextReviewAt,day)
     || !optional(c.publishAt,instant) || !optional(c.expiresAt,instant)
     || (!draft && c.publishAt && c.expiresAt && Date.parse(c.publishAt) >= Date.parse(c.expiresAt))) return false;
+  if (c.coordinates !== undefined) {
+    if (!row(c.coordinates) || !only(c.coordinates, ['lat','lng'])) return false;
+    const { lat, lng } = c.coordinates;
+    if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng)
+      || lat < -90 || lat > 90 || lng < -180 || lng > 180) return false;
+  }
   if (!Array.isArray(c.sources) || (!draft && !c.sources.length) || c.sources.length>20 ||
     !c.sources.every(s=>row(s) && only(s,['title','url']) && required(s.title,200) &&
       ((draft && s.url==='') || https(s.url)))) return false;

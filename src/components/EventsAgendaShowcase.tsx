@@ -1,29 +1,61 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowRight, Calendar, MapPin, Ticket } from 'lucide-react';
-import type { CatalogOffering } from '../types';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Bookmark,
+  Calendar,
+  Check,
+  Clock,
+  MapPin,
+  Plus,
+  Search,
+  Ticket,
+  UserCheck,
+} from 'lucide-react';
+import type { CatalogOffering, CharterListing } from '../types';
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
 import { areaLabel, areaKey } from '../domain/areaNames';
 import {
   editionDay,
+  eventNeedsRegistration,
+  isEventFree,
+  isUpcomingEvent,
   readableDate,
   storyItem,
-  withinPeriod, eventCategories,
+  withinPeriod,
   type Destination,
   type Language,
 } from '../domain/edition';
-import { lifestyleArticleUrl, safeLifestyleUrl } from '../domain/lifestyle';
+import {
+  eventCategories,
+  eventCategoryLabels,
+  lifestyleArticleUrl,
+  safeLifestyleUrl,
+  type EventCategory,
+  type LifestyleArticle,
+} from '../domain/lifestyle';
+import { lifestyleGuides } from '../domain/lifestyleGuides';
+import {
+  buildDailyCollections,
+  type DynamicCollectionId,
+} from '../domain/dailyCollections';
+import { useDailyPreferences } from '../domain/personalization';
 import { publishedPrice } from '../domain/catalogPresentation';
 import { pickText } from '../domain/localize';
+import { useGuides } from '../services/guidesLive';
 import { usePublishedArticles } from './LifestyleSuggestions';
 
-type AgendaPeriod = 'upcoming' | 'today' | 'tomorrow' | 'weekend' | 'date';
+type AgendaPeriod = 'upcoming' | 'today' | 'tomorrow' | 'weekend' | 'week' | 'date';
+type QuickAttribute = 'family' | 'free' | 'indoor' | 'reservation';
 
 interface EventsAgendaShowcaseProps {
   destinationId: string;
   destinationName: string;
   today: string;
   catalogShows: CatalogOffering[];
+  allOfferings?: CatalogOffering[];
+  charters?: CharterListing[];
   onOpenOffering: (off: CatalogOffering) => void;
   onOpenShows: () => void;
 }
@@ -33,6 +65,8 @@ export function EventsAgendaShowcase({
   destinationName,
   today,
   catalogShows,
+  allOfferings = [],
+  charters = [],
   onOpenOffering,
   onOpenShows,
 }: EventsAgendaShowcaseProps) {
@@ -41,29 +75,104 @@ export function EventsAgendaShowcase({
   const editionDest: Destination = destinationId === 'bali' ? 'bali' : 'phuket';
   const editionLang: Language = lang === 'ru' ? 'ru' : 'en';
   const supportsEditorial = destinationId === 'phuket' || destinationId === 'bali';
+  const feed = usePublishedArticles(editionDest, 200);
+  const { rows: guideRows } = useGuides();
+  const {
+    prefs,
+    savedStoryKeys,
+    toggleSavedStory,
+    toggleCollection,
+    toggleFollowOrganizer,
+    toggleReminder,
+  } = useDailyPreferences(editionDest);
 
-  const [period, setPeriod] = useState<AgendaPeriod>('upcoming');
-  const [selectedDate, setSelectedDate] = useState('');
-  const [selectedArea, setSelectedArea] = useState('');
+  const initialParams = useMemo(() => {
+    try {
+      return new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
+    } catch {
+      return new URLSearchParams();
+    }
+  }, []);
 
-  const [query,setQuery]=useState('');
-  const [category,setCategory]=useState('');
-  const [flags,setFlags]=useState<string[]>([]);
-  const filters=new URLSearchParams({section:'events'});
-  if(query.trim())filters.set('q',query.trim());
-  if(category)filters.set('eventCategory',category);
-  if(period==='date'&&selectedDate)filters.set('eventDate',selectedDate);
-  else if(period!=='upcoming'&&period!=='date')filters.set('when',period);
-  flags.forEach(flag=>filters.set(flag,'1'));
-  const feed=usePublishedArticles(editionDest,200,filters.toString());
+  const [period, setPeriod] = useState<AgendaPeriod>(() => {
+    const w = initialParams.get('when');
+    if (w === 'today' || w === 'tomorrow' || w === 'weekend' || w === 'week') return w;
+    if (w && /^\d{4}-\d{2}-\d{2}$/.test(w)) return 'date';
+    return 'upcoming';
+  });
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const w = initialParams.get('when') || '';
+    return /^\d{4}-\d{2}-\d{2}$/.test(w) ? w : '';
+  });
+  const [selectedArea, setSelectedArea] = useState(() => {
+    const a = initialParams.get('area') || '';
+    return a ? areaKey(a) : '';
+  });
+  const [selectedCategory, setSelectedCategory] = useState<EventCategory | ''>(() => {
+    const c = initialParams.get('cat') || '';
+    return (eventCategories as readonly string[]).includes(c) ? (c as EventCategory) : '';
+  });
+  const [attributes, setAttributes] = useState<QuickAttribute[]>(() => {
+    const next: QuickAttribute[] = [];
+    if (initialParams.get('family') === '1') next.push('family');
+    if (initialParams.get('free') === '1') next.push('free');
+    if (initialParams.get('indoor') === '1') next.push('indoor');
+    return next;
+  });
+  const [query, setQuery] = useState(() => (initialParams.get('q') || '').slice(0, 100));
+  const [activeCollection, setActiveCollection] = useState<DynamicCollectionId | ''>(() => {
+    const c = initialParams.get('col') || '';
+    return c as DynamicCollectionId | '';
+  });
+
+  // Organizer event submission form (always enters editorial intake queue — never auto-published).
+  const [showSubmitForm, setShowSubmitForm] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitState, setSubmitState] = useState<'idle' | 'ok' | 'error'>('idle');
+  const [submission, setSubmission] = useState({
+    title: '',
+    organizer: '',
+    startsAt: today,
+    venue: '',
+    area: '',
+    sourceUrl: '',
+    cost: '',
+    summary: '',
+    contact: '',
+  });
+
+  useEffect(() => {
+    setSubmission((prev) => ({ ...prev, startsAt: prev.startsAt || today }));
+  }, [today]);
+
   const localDay = useMemo(() => editionDay(editionDest), [editionDest]);
 
   const editorialEvents = useMemo(() => {
     if (!supportsEditorial) return [];
     return feed.articles
-      .filter((a) => !a.eventPast && (a.kind === 'event' || Boolean(a.event?.startsAt)))
+      .filter((a) => isUpcomingEvent(a, localDay, editionDest))
       .sort((a, b) => (a.event?.startsAt || '').localeCompare(b.event?.startsAt || ''));
-  }, [feed.articles, supportsEditorial]);
+  }, [feed.articles, supportsEditorial, localDay, editionDest]);
+
+  const guides = useMemo(
+    () => (editionDest === 'phuket' ? lifestyleGuides(editionLang, guideRows) : []),
+    [editionDest, editionLang, guideRows],
+  );
+
+  const collections = useMemo(
+    () =>
+      buildDailyCollections({
+        destination: editionDest,
+        locale: editionLang,
+        day: localDay,
+        events: editorialEvents,
+        offerings: allOfferings.length ? allOfferings : catalogShows,
+        charters,
+        guides,
+        preferredDistricts: prefs.preferredDistricts,
+      }),
+    [editionDest, editionLang, localDay, editorialEvents, allOfferings, catalogShows, charters, guides, prefs.preferredDistricts],
+  );
 
   const areaChoices = useMemo(() => {
     const map = new Map<string, string>();
@@ -79,39 +188,293 @@ export function EventsAgendaShowcase({
   const activeWhen = period === 'date' ? selectedDate : period === 'upcoming' ? '' : period;
 
   const visibleEvents = useMemo(() => {
+    const q = query.trim().toLowerCase();
     return editorialEvents.filter((a) => {
       if (selectedArea && areaKey(a.area || '') !== selectedArea) return false;
-      if (!activeWhen) return true;
-      return withinPeriod(storyItem(a), period==='date'?'today':activeWhen, period==='date'?selectedDate:localDay, editionDest);
+      if (selectedCategory && a.eventCategory !== selectedCategory) return false;
+      const item = storyItem(a);
+      if (activeWhen && !withinPeriod(item, activeWhen, localDay, editionDest)) return false;
+      for (const attr of attributes) {
+        if (!withinPeriod(item, attr, localDay, editionDest)) return false;
+      }
+      if (q) {
+        const hay = [a.title, a.summary, a.venue, a.area, a.organizer, a.topic, ...(a.tags || [])]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
     });
-  }, [editorialEvents, selectedArea, activeWhen, localDay, editionDest,period,selectedDate]);
+  }, [editorialEvents, selectedArea, selectedCategory, activeWhen, attributes, query, localDay, editionDest]);
+
+  const offeringById = useMemo(
+    () => new Map((allOfferings.length ? allOfferings : catalogShows).map((o) => [o.id, o])),
+    [allOfferings, catalogShows],
+  );
 
   const highlightedShows = useMemo(() => catalogShows.slice(0, 3), [catalogShows]);
+  const selectedCollectionData = useMemo(
+    () => collections.find((c) => c.id === activeCollection),
+    [collections, activeCollection],
+  );
 
   const presets: Array<{ id: Exclude<AgendaPeriod, 'date'>; label: string }> = [
     { id: 'upcoming', label: t('Ближайшие', 'Upcoming') },
     { id: 'today', label: t('Сегодня', 'Today') },
     { id: 'tomorrow', label: t('Завтра', 'Tomorrow') },
-    { id: 'weekend', label: t('В выходные', 'This weekend') },
+    { id: 'weekend', label: t('Выходные', 'Weekend') },
+    { id: 'week', label: t('7 дней', 'Next 7 days') },
   ];
+
+  const quickAttrs: Array<{ id: QuickAttribute; label: string }> = [
+    { id: 'family', label: t('С детьми', 'With kids') },
+    { id: 'free', label: t('Бесплатно', 'Free') },
+    { id: 'indoor', label: t('В помещении', 'Indoors') },
+    { id: 'reservation', label: t('По записи', 'Registration required') },
+  ];
+
+  const toggleAttribute = (id: QuickAttribute) =>
+    setAttributes((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   const handleDateChange = (value: string) => {
     setSelectedDate(value);
     setPeriod(value ? 'date' : 'upcoming');
   };
 
+  const resetFilters = () => {
+    setPeriod('upcoming');
+    setSelectedDate('');
+    setSelectedArea('');
+    setSelectedCategory('');
+    setAttributes([]);
+    setQuery('');
+  };
+
+  const handleOrganizerSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!submission.title.trim() || !submission.sourceUrl.trim() || submitting) return;
+    setSubmitting(true);
+    setSubmitState('idle');
+    try {
+      const res = await fetch(`/api/lifestyle/${editionDest}/event-submissions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          locale: editionLang,
+          title: submission.title.trim(),
+          organizer: submission.organizer.trim(),
+          startsAt: submission.startsAt.trim(),
+          venue: submission.venue.trim(),
+          area: submission.area.trim(),
+          sourceUrl: submission.sourceUrl.trim(),
+          cost: submission.cost.trim(),
+          summary: submission.summary.trim(),
+          contact: submission.contact.trim(),
+        }),
+      });
+      if (!res.ok) throw new Error();
+      setSubmitState('ok');
+      setSubmission({
+        title: '',
+        organizer: '',
+        startsAt: today,
+        venue: '',
+        area: '',
+        sourceUrl: '',
+        cost: '',
+        summary: '',
+        contact: '',
+      });
+    } catch {
+      setSubmitState('error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const hasActiveFilters = Boolean(activeWhen || selectedArea || selectedCategory || attributes.length || query.trim());
+
+  const renderEventCard = (article: LifestyleArticle) => {
+    const photo = article.media.find((m) => m.kind === 'image' && safeLifestyleUrl(m.url));
+    const starts = article.event?.startsAt
+      ? readableDate(article.event.startsAt, editionLang, editionDest, false)
+      : '';
+    const ends =
+      article.event?.endsAt && article.event.endsAt !== article.event.startsAt
+        ? readableDate(article.event.endsAt, editionLang, editionDest, false)
+        : '';
+    const free = isEventFree(article);
+    const needsReg = eventNeedsRegistration(article);
+    const categoryText = article.eventCategory
+      ? t(eventCategoryLabels[article.eventCategory][0], eventCategoryLabels[article.eventCategory][1])
+      : '';
+    const metaLine = [
+      starts ? (ends ? `${starts} — ${ends}` : starts) : '',
+      article.area ? areaLabel(article.area, t) : '',
+      categoryText,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const factsLine = [
+      article.venue,
+      article.organizer ? `${t('Организатор', 'Organizer')}: ${article.organizer}` : '',
+      article.ageRange ? `${t('Возраст', 'Age')} ${article.ageRange}` : '',
+      needsReg ? t('Нужна регистрация', 'Registration required') : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const storyKey = 'article-' + article.id;
+    const isSaved = savedStoryKeys.includes(storyKey);
+    const inReminders = prefs.reminders.some((r) => r.itemKey === storyKey);
+    const followedOrg = Boolean(article.organizer && prefs.followedOrganizers.includes(article.organizer));
+    const officialSource = article.sources.find((s) => safeLifestyleUrl(s.url));
+    const bookableOffer = article.bookableOfferingId
+      ? offeringById.get(article.bookableOfferingId)
+      : undefined;
+
+    return (
+      <article
+        key={article.id}
+        data-event-card={article.id}
+        className="flex flex-col overflow-hidden rounded-card border border-line bg-field transition-colors hover:border-ocean"
+      >
+        <a href={lifestyleArticleUrl(article)} className="block group focus-visible:outline-2 focus-visible:outline-brand">
+          {photo?.url ? (
+            <img
+              src={photo.url}
+              alt={photo.alt || article.title}
+              referrerPolicy="no-referrer"
+              loading="lazy"
+              className="aspect-[16/10] w-full object-cover bg-wash"
+            />
+          ) : (
+            <div className="aspect-[16/10] w-full bg-mist flex items-center justify-center text-ocean">
+              <Calendar className="size-8 opacity-60" aria-hidden="true" />
+            </div>
+          )}
+        </a>
+        <div className="flex flex-1 flex-col gap-2 p-4">
+          {metaLine && <p className="text-xs font-medium text-muted">{metaLine}</p>}
+          <a href={lifestyleArticleUrl(article)} className="group focus-visible:outline-2 focus-visible:outline-brand">
+            <h2 className="text-base font-semibold text-ink leading-snug group-hover:text-brand line-clamp-2">
+              {article.title}
+            </h2>
+          </a>
+          <p className="text-sm text-muted leading-relaxed line-clamp-2">{article.summary}</p>
+          {factsLine && <p className="text-xs text-body leading-snug">{factsLine}</p>}
+          {article.checkedAt && (
+            <p className="text-xs text-subtle inline-flex items-center gap-1">
+              <Clock className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                {t('Проверено редакцией', 'Editorially verified')} ·{' '}
+                {readableDate(article.checkedAt, editionLang, editionDest, false)}
+              </span>
+            </p>
+          )}
+
+          <div className="mt-auto pt-3 border-t border-line-soft space-y-2.5">
+            <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+              <span className={free ? 'text-confirmed' : 'text-ink tabular-nums'}>
+                {free
+                  ? t('Бесплатно', 'Free entry')
+                  : article.cost || t('Условия уточняйте у организатора', 'See official details')}
+              </span>
+              <a
+                href={lifestyleArticleUrl(article)}
+                className="inline-flex items-center gap-1 text-ocean hover:text-brand whitespace-nowrap"
+              >
+                <span>{t('Подробнее', 'Details')}</span>
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </a>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                aria-pressed={isSaved}
+                onClick={() => toggleSavedStory(storyKey, article)}
+                className={`min-h-9 px-2.5 rounded-ctl border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                  isSaved
+                    ? 'border-brand bg-brand-50 text-brand'
+                    : 'border-line bg-mist text-ink hover:border-ocean'
+                }`}
+              >
+                <Bookmark className="size-3.5" fill={isSaved ? 'currentColor' : 'none'} aria-hidden="true" />
+                <span>{isSaved ? t('В плане', 'Saved') : t('В мой план', 'Save')}</span>
+              </button>
+
+              {article.event?.startsAt && (
+                <button
+                  type="button"
+                  aria-pressed={inReminders}
+                  onClick={() =>
+                    toggleReminder({
+                      itemKey: storyKey,
+                      title: article.title,
+                      date: article.event!.startsAt.slice(0, 10),
+                      href: lifestyleArticleUrl(article),
+                      kind: 'event',
+                    })
+                  }
+                  className={`min-h-9 px-2.5 rounded-ctl border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                    inReminders
+                      ? 'border-ocean bg-ocean-50 text-ocean'
+                      : 'border-line bg-field text-muted hover:text-ink'
+                  }`}
+                >
+                  {inReminders ? <Check className="size-3.5" aria-hidden="true" /> : <Calendar className="size-3.5" aria-hidden="true" />}
+                  <span>{inReminders ? t('В календаре', 'In calendar') : t('В календарь', 'Add date')}</span>
+                </button>
+              )}
+
+              {article.organizer && (
+                <button
+                  type="button"
+                  aria-pressed={followedOrg}
+                  onClick={() => toggleFollowOrganizer(article.organizer!)}
+                  className={`min-h-9 px-2.5 rounded-ctl border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                    followedOrg
+                      ? 'border-ocean bg-ocean-50 text-ocean'
+                      : 'border-line bg-field text-muted hover:text-ink'
+                  }`}
+                >
+                  <UserCheck className="size-3.5" aria-hidden="true" />
+                  <span>{followedOrg ? t('Вы подписаны', 'Following') : t('Подписаться', 'Follow')}</span>
+                </button>
+              )}
+
+              {officialSource && (
+                <a
+                  href={officialSource.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-9 px-2.5 rounded-ctl border border-line bg-field text-xs font-semibold text-ocean hover:underline inline-flex items-center gap-1"
+                >
+                  <span>{t('Источник', 'Source')}</span>
+                  <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                </a>
+              )}
+
+              {bookableOffer && (
+                <button
+                  type="button"
+                  onClick={() => onOpenOffering(bookableOffer)}
+                  className="min-h-9 px-3 rounded-ctl bg-brand text-white text-xs font-semibold hover:bg-brand-hover cursor-pointer"
+                >
+                  {t('Забронировать', 'Book')}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </article>
+    );
+  };
+
   return (
     <div className="space-y-6" data-events-agenda="">
-      <div className="flex flex-wrap items-center gap-2">
-        <input type="search" className="min-w-0 flex-auto border border-line rounded-ctl p-3" maxLength={100} aria-label={t('Поиск событий','Search events')} placeholder={t('Событие, площадка или район','Event, venue or area')} value={query} onChange={e=>setQuery(e.target.value)}/>
-        <select aria-label={t('Категория','Category')} className="rounded-ctl border border-line p-3 max-w-full" value={category} onChange={e=>setCategory(e.target.value)}>
-          <option value="">{t('Все категории','All categories')}</option>
-          {Object.entries(eventCategories).map(([id,label])=><option key={id} value={id}>{label[lang==='ru'?0:1]}</option>)}
-        </select>
-        {[['family',t('С детьми','With kids')],['free',t('Бесплатно','Free')],['indoor',t('В помещении','Indoors')]].map(([key,label])=><button type="button" key={key} aria-pressed={flags.includes(key)} className="min-h-11 rounded-ctl border border-line px-3 aria-pressed:bg-brand aria-pressed:text-white" onClick={()=>setFlags(prev=>prev.includes(key)?prev.filter(v=>v!==key):[...prev,key])}>{label}</button>)}
-        <button type="button" className="min-h-11 underline" onClick={()=>{setFlags([]);setCategory('');setQuery('');setSelectedArea('');handleDateChange('')}}>{t('Сбросить всё','Reset all')}</button>
-        <a className="min-h-11 inline-flex items-center text-brand underline" href={'/lifestyle/'+editionDest+'/category/events?lang='+editionLang+'#submit-event'}>{t('Предложить событие','Submit an event')}</a>
-      </div>
+      {/* Search, timeframe & attribute filters */}
       <div className="rounded-card border border-line bg-field p-4 sm:p-5 space-y-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div
@@ -130,7 +493,7 @@ export function EventsAgendaShowcase({
                     setPeriod(preset.id);
                     setSelectedDate('');
                   }}
-                  className={`min-h-11 px-4 rounded-ctl text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+                  className={`min-h-11 px-3.5 rounded-ctl text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
                     active
                       ? 'bg-brand text-white'
                       : 'bg-mist text-ink hover:bg-brand-50 hover:text-brand'
@@ -142,19 +505,71 @@ export function EventsAgendaShowcase({
             })}
           </div>
 
-          <label className="inline-flex min-h-11 items-center gap-2 rounded-ctl border border-line bg-mist px-3 text-sm text-ink focus-within:border-brand">
-            <Calendar className="size-4 shrink-0 text-ocean" aria-hidden="true" />
-            <span className="text-xs font-semibold text-muted whitespace-nowrap">
-              {t('Дата', 'Pick date')}
-            </span>
-            <input
-              type="date"
-              min={today}
-              value={selectedDate}
-              onChange={(e) => handleDateChange(e.target.value)}
-              aria-label={t('Выбрать дату в афише', 'Choose agenda date')}
-              className="bg-transparent text-sm font-semibold text-ink tabular-nums outline-none focus-visible:outline-none cursor-pointer"
-            />
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex min-h-11 items-center gap-2 rounded-ctl border border-line bg-mist px-3 text-sm text-ink focus-within:border-brand flex-1 sm:flex-initial">
+              <Search className="size-4 shrink-0 text-muted" aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t('Поиск по событиям, площадке', 'Search events or venues')}
+                aria-label={t('Поиск по афише', 'Search events')}
+                className="bg-transparent text-sm text-ink placeholder:text-subtle outline-none focus-visible:outline-none w-full sm:w-48"
+              />
+            </label>
+            <label className="inline-flex min-h-11 items-center gap-2 rounded-ctl border border-line bg-mist px-3 text-sm text-ink focus-within:border-brand">
+              <Calendar className="size-4 shrink-0 text-ocean" aria-hidden="true" />
+              <span className="text-xs font-semibold text-muted whitespace-nowrap">
+                {t('Дата', 'Date')}
+              </span>
+              <input
+                type="date"
+                min={today}
+                value={selectedDate}
+                onChange={(e) => handleDateChange(e.target.value)}
+                aria-label={t('Выбрать дату в афише', 'Choose agenda date')}
+                className="bg-transparent text-sm font-semibold text-ink tabular-nums outline-none focus-visible:outline-none cursor-pointer"
+              />
+            </label>
+          </div>
+        </div>
+
+        {/* Quick attributes & event categories */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-line-soft">
+          {quickAttrs.map((attr) => {
+            const active = attributes.includes(attr.id);
+            return (
+              <button
+                key={attr.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => toggleAttribute(attr.id)}
+                className={`min-h-9 px-3 rounded-ctl border text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-brand ${
+                  active
+                    ? 'border-ocean bg-ocean-50 text-ocean'
+                    : 'border-line bg-field text-ink hover:border-ocean'
+                }`}
+              >
+                {attr.label}
+              </button>
+            );
+          })}
+
+          <label className="inline-flex items-center gap-1.5 ml-auto text-xs font-semibold text-muted">
+            <span>{t('Категория:', 'Category:')}</span>
+            <select
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value as EventCategory | '')}
+              aria-label={t('Категория события', 'Event category')}
+              className="min-h-9 rounded-ctl border border-line bg-field px-2.5 text-xs font-semibold text-ink cursor-pointer"
+            >
+              <option value="">{t('Все категории', 'All categories')}</option>
+              {eventCategories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {t(eventCategoryLabels[cat][0], eventCategoryLabels[cat][1])}
+                </option>
+              ))}
+            </select>
           </label>
         </div>
 
@@ -194,126 +609,352 @@ export function EventsAgendaShowcase({
         )}
       </div>
 
-      {supportsEditorial && feed.state === 'loading' ? (
-        <div role="status" className="rounded-card border border-line bg-field p-6 text-sm text-muted">
-          {t('Загружаем афишу событий…', 'Loading events agenda…')}
+      {/* Calendar events list */}
+      <section className="space-y-3" aria-label={t('Календарные мероприятия', 'Calendar events')}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-panel text-ink">
+              {t('Календарные события', 'Calendar events')}
+            </h2>
+            <p className="text-xs text-muted">
+              {t(
+                'Проверенные редакцией мероприятия с подтверждёнными датами. Завершившиеся события скрываются автоматически.',
+                'Editorially verified events with confirmed dates. Past events are automatically excluded.',
+              )}
+            </p>
+          </div>
+          {supportsEditorial && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowSubmitForm((v) => !v);
+                setSubmitState('idle');
+              }}
+              className="min-h-10 px-3.5 rounded-ctl border border-line bg-field text-xs font-semibold text-ink hover:border-brand hover:text-brand inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="size-3.5" aria-hidden="true" />
+              <span>{t('Предложить событие', 'Submit an event')}</span>
+            </button>
+          )}
         </div>
-      ) : visibleEvents.length > 0 ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {visibleEvents.map((article) => {
-            const photo = article.media.find((m) => m.kind === 'image' && safeLifestyleUrl(m.url));
-            const starts = article.event?.startsAt
-              ? readableDate(article.event.startsAt, editionLang, editionDest, false)
-              : '';
-            const meta = [starts, article.area ? areaLabel(article.area, t) : '', article.venue]
-              .filter(Boolean)
-              .join(' · ');
-            return (
-              <a
-                key={article.id}
-                href={lifestyleArticleUrl(article)}
-                className="group flex flex-col overflow-hidden rounded-card border border-line bg-field transition-colors hover:border-ocean focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-              >
-                {photo?.url ? (
-                  <img
-                    src={photo.url}
-                    alt={photo.alt || article.title}
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                    className="aspect-[16/10] w-full object-cover bg-wash"
-                  />
-                ) : (
-                  <div className="aspect-[16/10] w-full bg-mist flex items-center justify-center text-ocean">
-                    <Calendar className="size-8 opacity-60" aria-hidden="true" />
-                  </div>
+
+        {showSubmitForm && (
+          <form
+            onSubmit={handleOrganizerSubmit}
+            className="rounded-card border border-line bg-cream p-4 sm:p-5 space-y-3"
+          >
+            <div className="space-y-1">
+              <h3 className="text-sm font-semibold text-ink">
+                {t('Заявка от организатора в редакцию', 'Submit an event for editorial review')}
+              </h3>
+              <p className="text-xs text-muted">
+                {t(
+                  'Укажите официальный источник. Редакция проверит дату, площадку и условия до публикации.',
+                  'Include an official source URL. Editors verify dates, venue and entry terms before publishing.',
                 )}
-                <div className="flex flex-1 flex-col gap-2 p-4">
-                  {meta && <p className="text-xs font-medium text-muted">{meta}</p>}
-                  <h2 className="text-base font-semibold text-ink leading-snug group-hover:text-brand line-clamp-2">
-                    {article.title}
-                  </h2>
-                  <p className="text-sm text-muted leading-relaxed line-clamp-2">
-                    {article.summary}
-                  </p>
-                  <div className="mt-auto pt-3 border-t border-line-soft flex items-center justify-between gap-2 text-xs font-semibold">
-                    <span className="text-ink tabular-nums">
-                      {article.cost || t('Подробности в афише', 'Event details')}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-ocean whitespace-nowrap">
-                      <span>{t('Открыть', 'View')}</span>
-                      <ArrowRight className="size-3.5" aria-hidden="true" />
-                    </span>
-                  </div>
-                </div>
-              </a>
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+              <label className="space-y-1">
+                <span className="text-xs font-semibold text-ink">{t('Название события *', 'Event title *')}</span>
+                <input
+                  required
+                  maxLength={160}
+                  value={submission.title}
+                  onChange={(e) => setSubmission((p) => ({ ...p, title: e.target.value }))}
+                  className="w-full min-h-10 rounded-ctl border border-line bg-field px-3 text-sm"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-xs font-semibold text-ink">{t('Организатор', 'Organizer')}</span>
+                <input
+                  maxLength={160}
+                  value={submission.organizer}
+                  onChange={(e) => setSubmission((p) => ({ ...p, organizer: e.target.value }))}
+                  className="w-full min-h-10 rounded-ctl border border-line bg-field px-3 text-sm"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-xs font-semibold text-ink">{t('Дата начала *', 'Start date *')}</span>
+                <input
+                  type="date"
+                  required
+                  min={today}
+                  value={submission.startsAt}
+                  onChange={(e) => setSubmission((p) => ({ ...p, startsAt: e.target.value }))}
+                  className="w-full min-h-10 rounded-ctl border border-line bg-field px-3 text-sm"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-xs font-semibold text-ink">{t('Площадка', 'Venue')}</span>
+                <input
+                  maxLength={200}
+                  value={submission.venue}
+                  onChange={(e) => setSubmission((p) => ({ ...p, venue: e.target.value }))}
+                  className="w-full min-h-10 rounded-ctl border border-line bg-field px-3 text-sm"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-xs font-semibold text-ink">{t('Район', 'District')}</span>
+                <input
+                  maxLength={100}
+                  value={submission.area}
+                  onChange={(e) => setSubmission((p) => ({ ...p, area: e.target.value }))}
+                  className="w-full min-h-10 rounded-ctl border border-line bg-field px-3 text-sm"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-xs font-semibold text-ink">{t('Официальный источник (https://) *', 'Official source (https://) *')}</span>
+                <input
+                  type="url"
+                  required
+                  placeholder="https://..."
+                  value={submission.sourceUrl}
+                  onChange={(e) => setSubmission((p) => ({ ...p, sourceUrl: e.target.value }))}
+                  className="w-full min-h-10 rounded-ctl border border-line bg-field px-3 text-sm"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-xs font-semibold text-ink">{t('Стоимость или вход', 'Cost or entry terms')}</span>
+                <input
+                  maxLength={160}
+                  placeholder={t('Бесплатно / от 500 THB', 'Free / from 500 THB')}
+                  value={submission.cost}
+                  onChange={(e) => setSubmission((p) => ({ ...p, cost: e.target.value }))}
+                  className="w-full min-h-10 rounded-ctl border border-line bg-field px-3 text-sm"
+                />
+              </label>
+              <label className="space-y-1 sm:col-span-2">
+                <span className="text-xs font-semibold text-ink">{t('Краткое описание', 'Short description')}</span>
+                <input
+                  maxLength={400}
+                  value={submission.summary}
+                  onChange={(e) => setSubmission((p) => ({ ...p, summary: e.target.value }))}
+                  className="w-full min-h-10 rounded-ctl border border-line bg-field px-3 text-sm"
+                />
+              </label>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="min-h-10 px-4 rounded-ctl bg-brand text-white text-sm font-semibold hover:bg-brand-hover disabled:opacity-50 cursor-pointer"
+              >
+                {submitting ? t('Отправляем…', 'Sending…') : t('Отправить на проверку', 'Submit for review')}
+              </button>
+              {submitState === 'ok' && (
+                <span role="status" className="text-xs font-semibold text-confirmed">
+                  {t('Заявка принята в очередь редакции.', 'Submitted to the editorial review queue.')}
+                </span>
+              )}
+              {submitState === 'error' && (
+                <span role="alert" className="text-xs font-semibold text-danger">
+                  {t('Не удалось отправить заявку. Проверьте ссылку и попробуйте снова.', 'Could not submit. Check the source link and try again.')}
+                </span>
+              )}
+            </div>
+          </form>
+        )}
+
+        {supportsEditorial && feed.state === 'loading' ? (
+          <div role="status" className="rounded-card border border-line bg-field p-6 text-sm text-muted">
+            {t('Загружаем афишу событий…', 'Loading events agenda…')}
+          </div>
+        ) : visibleEvents.length > 0 ? (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {visibleEvents.map(renderEventCard)}
+          </div>
+        ) : (
+          <div className="rounded-card border border-line bg-field p-6 sm:p-8 text-center space-y-3">
+            <p className="text-base font-semibold text-ink">
+              {hasActiveFilters
+                ? t(
+                    'По выбранным параметрам в афише пока нет подтверждённых событий.',
+                    'No confirmed events match the selected filters yet.',
+                  )
+                : t(
+                    `В регионе «${destinationName}» пока нет опубликованных календарных событий.`,
+                    `No upcoming calendar events are published in ${destinationName} yet.`,
+                  )}
+            </p>
+            <p className="text-sm text-muted max-w-xl mx-auto">
+              {t(
+                'Посмотрите динамические подборки ниже или выберите регулярные программы в разделе «Шоу и билеты».',
+                'Explore the curated collections below or browse recurring programmes in Shows & tickets.',
+              )}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="min-h-11 px-4 rounded-ctl bg-brand text-white text-sm font-semibold hover:bg-brand-hover cursor-pointer"
+                >
+                  {t('Сбросить фильтры', 'Clear filters')}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onOpenShows}
+                className="min-h-11 px-4 rounded-ctl border border-line bg-field text-ink hover:border-ocean hover:text-ocean text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Ticket className="size-4" aria-hidden="true" />
+                <span>{t('Шоу и билеты', 'Shows & tickets')}</span>
+              </button>
+              {supportsEditorial && (
+                <a
+                  href={`/lifestyle/${editionDest}?lang=${editionLang}`}
+                  className="min-h-11 px-4 rounded-ctl text-ocean hover:underline text-sm font-semibold inline-flex items-center gap-1"
+                >
+                  <span>{t('Журнал Lifestyle', 'Lifestyle journal')}</span>
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </a>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Dynamic Collections referencing real events, places and offers */}
+      <section className="space-y-3 pt-2" aria-label={t('Подборки на каждый день', 'Daily collections')}>
+        <div>
+          <h2 className="text-panel text-ink">{t('Подборки на сегодня и выходные', 'Collections for today & the week')}</h2>
+          <p className="text-sm text-muted">
+            {t(
+              'Собираются автоматически из актуальных событий, проверенных мест и открытых активностей.',
+              'Assembled automatically from verified events, island guides and active offerings.',
+            )}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          {collections.map((col) => {
+            const active = activeCollection === col.id;
+            return (
+              <button
+                key={col.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setActiveCollection(active ? '' : col.id)}
+                className={`min-h-10 px-3.5 rounded-ctl border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  active
+                    ? 'border-brand bg-brand text-white'
+                    : 'border-line bg-field text-ink hover:border-ocean'
+                }`}
+              >
+                {t(col.titleRu, col.titleEn)} · {col.items.length}
+              </button>
             );
           })}
         </div>
-      ) : (
-        <div className="rounded-card border border-line bg-field p-6 sm:p-8 text-center space-y-3">
-          <p className="text-base font-semibold text-ink">
-            {activeWhen
-              ? t(
-                  'На выбранную дату в афише пока нет отдельных событий.',
-                  'No scheduled events are listed for the selected date yet.'
-                )
-              : t(
-                  `В регионе «${destinationName}» пока нет опубликованных событий в афише.`,
-                  `No upcoming events are published in ${destinationName} yet.`
-                )}
-          </p>
-          <p className="text-sm text-muted max-w-xl mx-auto">
-            {t(
-              'Посмотрите ближайшие события на острове или выберите вечернюю программу в разделе «Шоу и билеты».',
-              'Check upcoming island events or browse evening programmes in Shows & tickets.'
-            )}
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-            {(activeWhen || selectedArea) && (
+
+        {selectedCollectionData && (
+          <div className="rounded-card border border-line bg-cream p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-semibold text-ink">
+                  {t(selectedCollectionData.titleRu, selectedCollectionData.titleEn)}
+                </h3>
+                <p className="text-sm text-muted">
+                  {t(selectedCollectionData.summaryRu, selectedCollectionData.summaryEn)}
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => {
-                  setPeriod('upcoming');
-                  setSelectedDate('');
-                  setSelectedArea('');
-                }}
-                className="min-h-11 px-4 rounded-ctl bg-brand text-white text-sm font-semibold hover:bg-brand-hover cursor-pointer"
+                aria-pressed={prefs.savedCollections.includes(selectedCollectionData.id)}
+                onClick={() => toggleCollection(selectedCollectionData.id)}
+                className="min-h-10 px-3 rounded-ctl border border-line bg-field text-xs font-semibold text-ink hover:border-brand hover:text-brand inline-flex items-center gap-1.5 cursor-pointer"
               >
-                {t('Показать ближайшие события', 'Show upcoming events')}
+                <Bookmark
+                  className="size-3.5"
+                  fill={prefs.savedCollections.includes(selectedCollectionData.id) ? 'currentColor' : 'none'}
+                  aria-hidden="true"
+                />
+                <span>
+                  {prefs.savedCollections.includes(selectedCollectionData.id)
+                    ? t('Подборка сохранена', 'Collection saved')
+                    : t('Сохранить подборку', 'Save collection')}
+                </span>
               </button>
-            )}
-            <button
-              type="button"
-              onClick={onOpenShows}
-              className="min-h-11 px-4 rounded-ctl border border-line bg-field text-ink hover:border-ocean hover:text-ocean text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Ticket className="size-4" aria-hidden="true" />
-              <span>{t('Шоу и билеты', 'Shows & tickets')}</span>
-            </button>
-            {supportsEditorial && (
-              <a
-                href={`/lifestyle/${editionDest}?lang=${editionLang}`}
-                className="min-h-11 px-4 rounded-ctl text-ocean hover:underline text-sm font-semibold inline-flex items-center gap-1"
-              >
-                <span>{t('Открыть журнал Lifestyle', 'Open Lifestyle journal')}</span>
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </a>
+            </div>
+            {selectedCollectionData.items.length > 0 ? (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                {selectedCollectionData.items.slice(0, 6).map((item) => {
+                  const kindLabel =
+                    item.kind === 'event'
+                      ? t('Событие', 'Event')
+                      : item.kind === 'activity'
+                        ? t('Регулярная активность', 'Regular activity')
+                        : item.kind === 'offer'
+                          ? t('Предложение поставщика', 'Supplier offer')
+                          : t('Место и маршрут', 'Place & guide');
+                  const offer = item.offeringId ? offeringById.get(item.offeringId) : undefined;
+                  return (
+                    <div
+                      key={item.refId}
+                      className="rounded-card border border-line bg-field p-3.5 flex flex-col gap-1.5"
+                    >
+                      <span className="text-xs font-medium text-muted">
+                        {kindLabel}
+                        {item.area ? ` · ${areaLabel(item.area, t)}` : ''}
+                      </span>
+                      <a
+                        href={item.href}
+                        className="text-sm font-semibold text-ink hover:text-brand line-clamp-2"
+                      >
+                        {item.title}
+                      </a>
+                      <p className="text-xs text-muted line-clamp-2">{item.subtitle}</p>
+                      <div className="mt-auto pt-2 flex items-center justify-between gap-2 text-xs font-semibold">
+                        <span className={item.isFree ? 'text-confirmed' : 'text-ink tabular-nums'}>
+                          {item.isFree
+                            ? t('Бесплатно', 'Free')
+                            : item.priceAmount
+                              ? `${t('От ', 'From ')}${formatPrice(item.priceAmount)}`
+                              : item.cost || t('Открыть', 'Open')}
+                        </span>
+                        {offer ? (
+                          <button
+                            type="button"
+                            onClick={() => onOpenOffering(offer)}
+                            className="text-brand hover:underline cursor-pointer"
+                          >
+                            {t('Выбрать дату', 'Choose date')} →
+                          </button>
+                        ) : (
+                          <a href={item.href} className="text-ocean hover:underline">
+                            {t('Открыть', 'View')} →
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-sm text-muted">
+                {t(
+                  'Подборка пополняется по мере проверки новых событий и мест редакцией.',
+                  'This collection fills automatically as editors verify new events and places.',
+                )}
+              </p>
             )}
           </div>
-        </div>
-      )}
+        )}
+      </section>
 
+      {/* Distinct commercial supplier offers: scheduled shows & tickets */}
       {highlightedShows.length > 0 && (
-        <section className="space-y-3 pt-2" aria-label={t('Вечерние шоу и билеты', 'Evening shows and tickets')}>
+        <section className="space-y-3 pt-2" aria-label={t('Коммерческие шоу и билеты', 'Scheduled commercial shows and tickets')}>
           <div className="flex items-end justify-between gap-3">
             <div>
               <h2 className="text-panel text-ink">
-                {t('Шоу и билеты по расписанию', 'Scheduled shows & tickets')}
+                {t('Регулярные шоу и билеты поставщиков', 'Regular shows & supplier tickets')}
               </h2>
               <p className="text-sm text-muted">
                 {t(
-                  'Регулярные шоу, концерты и вечерние программы с подтверждением мест.',
-                  'Regular shows, concerts and evening programmes with seat confirmation.'
+                  'Коммерческие программы по расписанию с бронированием мест.',
+                  'Scheduled commercial shows and evening programmes with seat booking.',
                 )}
               </p>
             </div>
@@ -344,7 +985,9 @@ export function EventsAgendaShowcase({
                   />
                 )}
                 <div className="flex flex-1 flex-col gap-1.5 p-4">
-                  <span className="text-xs text-muted">{areaLabel(off.area, t)}</span>
+                  <span className="text-xs text-muted">
+                    {t('Предложение поставщика', 'Supplier offer')} · {areaLabel(off.area, t)}
+                  </span>
                   <strong className="text-base font-semibold text-ink leading-snug line-clamp-2 group-hover:text-brand">
                     {pickText(lang, off.title, off.titleRu)}
                   </strong>
