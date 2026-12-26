@@ -13,7 +13,12 @@ import {
 } from '../domain/editorialWorkflow';
 import { limits, structureHints, toneHints } from '../domain/writingHints';
 import { Counter, Hints } from './WritingHints';
-import { lifestyleArticleUrl } from '../domain/lifestyle';
+import {
+  eventCategories,
+  eventCategoryLabels,
+  lifestyleArticleUrl,
+  type EventCategory,
+} from '../domain/lifestyle';
 
 export const deskButton =
   'inline-flex justify-center items-center gap-2 min-h-11 px-3 py-2 text-sm font-semibold rounded-ctl border border-line text-brand bg-white hover:bg-mist disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-brand';
@@ -181,6 +186,108 @@ function EventFields({
             set={(v) => patch({ event: { ...event, [key]: timed ? instant(s.destination, v) : v } })}
           />
         ))}
+        <Field
+          name={t('Организатор', 'Organizer')}
+          max={160}
+          value={s.organizer}
+          set={(organizer) => patch({ organizer: organizer || undefined })}
+        />
+        <label className="block min-w-0 font-semibold text-sm">
+          {t('Категория события', 'Event category')}
+          <select
+            className={deskField}
+            value={s.eventCategory || ''}
+            onChange={(e) => patch({ eventCategory: (e.target.value || undefined) as EventCategory | undefined })}
+          >
+            <option value="">{t('Не указана', 'Not specified')}</option>
+            {eventCategories.map((cat) => (
+              <option key={cat} value={cat}>
+                {t(eventCategoryLabels[cat][0], eventCategoryLabels[cat][1])}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Field
+          name={t('Возрастные ограничения', 'Age restriction')}
+          max={80}
+          placeholder={t('например, 0+, 6+, 18+', 'e.g. 0+, 6+, 18+')}
+          value={s.ageRange}
+          set={(ageRange) => patch({ ageRange: ageRange || undefined })}
+        />
+        <label className="block min-w-0 font-semibold text-sm">
+          {t('Статус события', 'Event status')}
+          <select
+            className={deskField}
+            value={s.eventStatus || 'scheduled'}
+            onChange={(e) =>
+              patch({
+                eventStatus: e.target.value as 'scheduled' | 'postponed' | 'cancelled',
+              })
+            }
+          >
+            <option value="scheduled">{t('Запланировано', 'Scheduled')}</option>
+            <option value="postponed">{t('Перенесено', 'Postponed')}</option>
+            <option value="cancelled">{t('Отменено', 'Cancelled')}</option>
+          </select>
+        </label>
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <label className="inline-flex cursor-pointer items-center gap-2 text-sm rounded-ctl min-h-11 px-3 border border-line has-checked:bg-mist">
+          <input
+            type="checkbox"
+            className="size-4 accent-brand"
+            checked={Boolean(s.isFree)}
+            onChange={(e) => patch({ isFree: e.target.checked })}
+          />
+          {t('Бесплатное мероприятие', 'Free event')}
+        </label>
+        <label className="inline-flex cursor-pointer items-center gap-2 text-sm rounded-ctl min-h-11 px-3 border border-line has-checked:bg-mist">
+          <input
+            type="checkbox"
+            className="size-4 accent-brand"
+            checked={Boolean(s.registrationRequired)}
+            onChange={(e) => patch({ registrationRequired: e.target.checked })}
+          />
+          {t('Нужна предварительная регистрация', 'Registration required')}
+        </label>
+      </div>
+      <div className={two}>
+        <Field
+          name={t('Широта (lat, опционально)', 'Latitude (optional)')}
+          type="number"
+          value={s.coordinates ? String(s.coordinates.lat) : ''}
+          set={(v) => {
+            const num = Number(v);
+            if (!v.trim()) {
+              patch({ coordinates: undefined });
+              return;
+            }
+            if (Number.isFinite(num)) {
+              patch({ coordinates: { lat: num, lng: s.coordinates?.lng ?? 0 } });
+            }
+          }}
+        />
+        <Field
+          name={t('Долгота (lng, опционально)', 'Longitude (optional)')}
+          type="number"
+          value={s.coordinates ? String(s.coordinates.lng) : ''}
+          set={(v) => {
+            const num = Number(v);
+            if (!v.trim()) {
+              patch({ coordinates: undefined });
+              return;
+            }
+            if (Number.isFinite(num)) {
+              patch({ coordinates: { lat: s.coordinates?.lat ?? 0, lng: num } });
+            }
+          }}
+        />
+        <Field
+          name={t('ID бронируемого предложения (только при наличии)', 'Bookable offering ID (only if bookable)')}
+          max={128}
+          value={s.bookableOfferingId}
+          set={(bookableOfferingId) => patch({ bookableOfferingId: bookableOfferingId || undefined })}
+        />
       </div>
     </>
   );

@@ -14,6 +14,10 @@ import type {
   StayListing,
 } from '../types';
 import { matchesBuyCriteria, type BuyCriteria } from '../domain/buySearch';
+import { editionDay, isUpcomingEvent, type Destination } from '../domain/edition';
+import { lifestyleArticleUrl, safeLifestyleUrl, type LifestyleArticle } from '../domain/lifestyle';
+import type { LifestyleGuide } from '../domain/lifestyleGuides';
+import { parseSearchIntent, type ParsedSearchIntent } from '../domain/searchIntent';
 import { matchesBilingualQuery } from '../i18n';
 
 /**
@@ -36,6 +40,18 @@ export interface SearchHit {
   vertical?: string;
 }
 
+export interface DailySearchHit {
+  kind: 'event' | 'place';
+  id: string;
+  title: string;
+  subtitle: string;
+  href: string;
+  image?: string;
+  startsAt?: string;
+  isFree?: boolean;
+  score: number;
+}
+
 export interface SearchSources {
   verticals?: CatalogVertical[];
   shelfText?: (scope:'services'|'experiences',path:Path)=>string;
@@ -48,6 +64,8 @@ export interface SearchSources {
   providers: ServiceProvider[];
   investments: InvestmentProperty[];
   situations: Array<{ id: string; titleRu: string; titleEn: string; problemRu: string; problemEn: string; category: string }>;
+  events?: LifestyleArticle[];
+  places?: LifestyleGuide[];
 }
 
 export const GROUP_ORDER: MarketGroup[] = ['rentals', 'experiences', 'services', 'situations', 'buy'];
@@ -84,10 +102,17 @@ export function federatedSearch(
   query: string,
   src: SearchSources,
   opts: { destinationId?: string; isRu: boolean; browse?: boolean; perGroup?: number; guests?: number; buy?: BuyCriteria }
-): { groups: Record<MarketGroup, SearchHit[]>; totals: Record<MarketGroup, number> } {
+): {
+  groups: Record<MarketGroup, SearchHit[]>;
+  totals: Record<MarketGroup, number>;
+  events?: DailySearchHit[];
+  places?: DailySearchHit[];
+  intent?: ParsedSearchIntent | null;
+} {
   const q = canonicalArea(query);
   const groups: Record<MarketGroup, SearchHit[]> = { rentals: [], experiences: [], services: [], situations: [], buy: [] };
-  if (q.length < 2 && !(opts.browse&&!q)) return { groups, totals: { rentals: 0, experiences: 0, services: 0, situations: 0, buy: 0 } };
+  if (q.length < 2 && !(opts.browse&&!q)) return { groups, totals: { rentals: 0, experiences: 0, services: 0, situations: 0, buy: 0 }, events: [], places: [], intent: null };
+  const intent = q.length >= 2 ? parseSearchIntent(query) : null;
   const inDest = (d?: string) => !opts.destinationId || !d || d === opts.destinationId;
   // Legacy public snapshots may omit moderation fields. Explicit restrictions always win.
   const visible = (row: object) =>
@@ -226,5 +251,65 @@ export function federatedSearch(
     totals[g] = groups[g].length;
     groups[g] = groups[g].sort((a, b) => b.score - a.score).slice(0, per);
   }
-  return { groups, totals };
+
+  // Match upcoming verified events and island places/guides when provided.
+  const dest: Destination = opts.destinationId === 'bali' ? 'bali' : 'phuket';
+  const today = editionDay(dest);
+  const eventHits: DailySearchHit[] = [];
+  if (Array.isArray(src.events) && src.events.length) {
+    for (const a of src.events) {
+      if (a.destination !== dest || !isUpcomingEvent(a, today, dest)) continue;
+      const haystack = [a.area, a.venue, a.organizer, a.summary, a.topic, a.eventCategory, ...(a.tags || [])].filter(Boolean).join(' ');
+      let s = opts.browse && !q ? 1 : score(q, a.title, haystack);
+      if (!s && intent?.target === 'events') {
+        if (intent.eventCategory && a.eventCategory === intent.eventCategory) s = 3;
+        else if (intent.family && (a.eventCategory === 'family' || a.tags?.includes('family') || a.audience.includes('family'))) s = 3;
+        else if (intent.free && (a.isFree || a.tags?.includes('free'))) s = 3;
+        else if (intent.indoor && a.tags?.includes('indoor')) s = 3;
+        else if (intent.area && canonicalArea(a.area) === intent.area) s = 2;
+        else if (intent.when) s = 2;
+      }
+      if (s > 0) {
+        const photo = a.media.find((m) => m.kind === 'image' && safeLifestyleUrl(m.url));
+        eventHits.push({
+          kind: 'event',
+          id: a.id,
+          title: a.title,
+          subtitle: [a.area, a.venue].filter(Boolean).join(' · '),
+          href: lifestyleArticleUrl(a),
+          image: photo?.url,
+          startsAt: a.event?.startsAt,
+          isFree: a.isFree || a.tags?.includes('free'),
+          score: s,
+        });
+      }
+    }
+  }
+  const placeHits: DailySearchHit[] = [];
+  if (Array.isArray(src.places) && src.places.length) {
+    for (const p of src.places) {
+      let s = opts.browse && !q ? 1 : score(q, p.title, `${p.area} ${p.summary} ${p.section}`);
+      if (!s && intent?.area && canonicalArea(p.area) === intent.area) s = 2;
+      if (!s && intent?.expVertical === 'restaurants' && p.section === 'food') s = 2;
+      if (s > 0) {
+        placeHits.push({
+          kind: 'place',
+          id: p.id,
+          title: p.title,
+          subtitle: p.area,
+          href: p.href,
+          image: p.image || undefined,
+          score: s,
+        });
+      }
+    }
+  }
+
+  return {
+    groups,
+    totals,
+    events: eventHits.sort((a, b) => b.score - a.score).slice(0, per),
+    places: placeHits.sort((a, b) => b.score - a.score).slice(0, per),
+    intent,
+  };
 }

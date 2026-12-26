@@ -177,14 +177,16 @@ export function Discover({
 
 /** Category cards shown only for a niche that has no approved, priced offer yet. */
 const PHUKET_NICHE_SHOWCASE: Record<string, { image?: string; kickerRu: string; kickerEn: string; pillRu: string; pillEn: string; titleRu: string; titleEn: string }> = {
+  events: { image: '/demo/c09.webp', kickerRu: 'Сегодня и в выходные', kickerEn: 'Today & this weekend', pillRu: 'Афиша', pillEn: 'Events', titleRu: 'Афиша событий', titleEn: 'Events' },
   yachts: { image: '/demo/p09.webp', kickerRu: 'Чалонг и Ао По', kickerEn: 'Chalong & Ao Po', pillRu: 'Чартер', pillEn: 'Charter', titleRu: 'Яхты и катамараны', titleEn: 'Yachts & catamarans' },
-  tours: { image: '/demo/c08.webp', kickerRu: 'Острова и природа', kickerEn: 'Islands & nature', pillRu: 'Природа', pillEn: 'Nature', titleRu: 'Экскурсии по Пхукету', titleEn: 'Tours & day trips' },
-  restaurants: { image: '/bang/dining/catch-beach-club.webp', kickerRu: 'Бангтао и Раваи', kickerEn: 'Bang Tao & Rawai', pillRu: 'Ресторан', pillEn: 'Dining', titleRu: 'Рестораны и пляжные клубы', titleEn: 'Dining & beach clubs' },
-  shows: { image: '/demo/c09.webp', kickerRu: 'Вечером', kickerEn: 'Evenings', pillRu: 'Шоу', pillEn: 'Show', titleRu: 'Шоу и билеты', titleEn: 'Shows & tickets' },
+  tours: { image: '/demo/c08.webp', kickerRu: 'Острова и природа', kickerEn: 'Islands & nature', pillRu: 'Экскурсия', pillEn: 'Tour', titleRu: 'Экскурсии', titleEn: 'Tours' },
+  restaurants: { image: '/bang/dining/catch-beach-club.webp', kickerRu: 'Бангтао и Раваи', kickerEn: 'Bang Tao & Rawai', pillRu: 'Гастрономия', pillEn: 'Dining', titleRu: 'Рестораны и гастрономия', titleEn: 'Restaurants & dining' },
+  shows: { image: '/demo/c09.webp', kickerRu: 'Вечером', kickerEn: 'Evenings', pillRu: 'Билеты', pillEn: 'Tickets', titleRu: 'Шоу и билеты', titleEn: 'Shows & tickets' },
+  wellness: { image: '/demo/c08.webp', kickerRu: 'Спа и отдых', kickerEn: 'Spa & relaxation', pillRu: 'Велнес', pillEn: 'Wellness', titleRu: 'Спа и велнес', titleEn: 'Spa & wellness' },
   transfers: { image: '/demo/c01.webp', kickerRu: 'Аэропорт HKT', kickerEn: 'HKT airport', pillRu: 'Трансфер', pillEn: 'Transfer', titleRu: 'Трансферы', titleEn: 'Transfers' },
-  'car-rental': { image: '/demo/p04.webp', kickerRu: 'Подача к отелю', kickerEn: 'Hotel delivery', pillRu: 'Аренда', pillEn: 'Rental', titleRu: 'Авто и байки', titleEn: 'Cars & scooters' },
+  'car-rental': { image: '/demo/p04.webp', kickerRu: 'Подача к отелю', kickerEn: 'Hotel delivery', pillRu: 'Аренда', pillEn: 'Rental', titleRu: 'Авто и байки', titleEn: 'Cars & bikes' },
   'fast-track': { image: '/demo/c24.webp', kickerRu: 'Аэропорт HKT', kickerEn: 'HKT airport', pillRu: 'Аэропорт', pillEn: 'Airport', titleRu: 'Fast Track', titleEn: 'Fast Track' },
-  flowers: { image: '/bang/flowers/sensational-love.webp', kickerRu: 'Бангтао и остров', kickerEn: 'Bang Tao & island-wide', pillRu: 'Доставка', pillEn: 'Delivery', titleRu: 'Цветы с доставкой', titleEn: 'Flower delivery' },
+  flowers: { image: '/bang/flowers/sensational-love.webp', kickerRu: 'Бангтао и остров', kickerEn: 'Bang Tao & island-wide', pillRu: 'Доставка', pillEn: 'Delivery', titleRu: 'Цветы', titleEn: 'Flowers' },
   cleaning: { image: '/demo/c03.webp', kickerRu: 'Дом и семья', kickerEn: 'Home & family', pillRu: 'Дом', pillEn: 'Home', titleRu: 'Уборка и быт', titleEn: 'Home care' },
 };
 
@@ -218,10 +220,12 @@ function offerMetaPill(o: CatalogOffering, t: (ru: string, en: string) => string
 
 /** Vertical ids that already fill a home niche; a covered niche shows no category card. */
 const NICHE_VERTICALS: Record<string, string[]> = {
+  events: ['events'],
   yachts: ['sea_programs'],
-  tours: ['tours_excursions', 'wellness_nature'],
-  restaurants: ['food_culture'],
+  tours: ['tours_excursions'],
+  restaurants: ['restaurants', 'food_culture'],
   shows: ['shows_events'],
+  wellness: ['wellness_nature', 'golf', 'diving', 'nature'],
   transfers: ['arrival_concierge', 'transfer'],
   'car-rental': ['auto_rental'],
   'fast-track': ['fast_track'],
@@ -260,7 +264,7 @@ export function Suggestions({
       {groups.map((group) => {
         const experiences = group === 'experiences';
         const keys = experiences
-          ? ['yachts', 'tours', 'restaurants', 'shows']
+          ? ['events', 'tours', 'yachts', 'restaurants', 'shows', 'wellness']
           : ['transfers', 'car-rental', 'fast-track', 'flowers', 'cleaning'];
         const rows = experiences ? tours : services;
         const { picks } = recommendationShelf(
@@ -281,18 +285,18 @@ export function Suggestions({
               id={group}
               title={
                 experiences
-                  ? t('Чем заняться и что заказать', 'Things to do and to order')
-                  : t('Услуги на Пхукете', 'Phuket services')
+                  ? t('Впечатления', 'Experiences')
+                  : t('Услуги', 'Services')
               }
               subtitle={
                 experiences
                   ? t(
-                      'Экскурсии, прогулки на яхте, рестораны и шоу. Наличие подтвердим по вашей дате.',
-                      'Day trips, yacht charters, restaurants and shows. We confirm availability for your date.'
+                      'Афиша событий, экскурсии, яхты, рестораны, шоу и спа. Наличие подтвердим по вашей дате.',
+                      'Events, tours, yachts, restaurants, shows and spa. We confirm availability for your date.'
                     )
                   : t(
-                      'Трансферы, авто и байки, быстрый проход в аэропорту, цветы, уборка.',
-                      'Transfers, cars & scooters, Fast Track, flowers, cleaning.'
+                      'Трансферы, авто и байки, Fast Track в аэропорту, цветы и уборка.',
+                      'Transfers, cars & bikes, airport Fast Track, flowers and cleaning.'
                     )
               }
               all={() => ctx.open(group)}

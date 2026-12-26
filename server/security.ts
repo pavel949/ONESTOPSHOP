@@ -9,9 +9,11 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 export const DEFAULT_FRAME_ANCESTORS = [
   "'self'",
   'https://aistudio.google.com',
+  'https://makersuite.google.com',
   'https://ai.studio',
   'https://*.ai.studio',
   'https://*.usercontent.goog',
+  'https://*.corp.google.com',
 ];
 
 const SOURCE = /^(?:'self'|'none'|\*|https:\/\/(?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d{1,5})?)$/;

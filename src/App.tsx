@@ -82,7 +82,7 @@ import {
   Moon,
   Sun,
 } from 'lucide-react';
-import { describeSignInError } from './domain/authMessages';
+import { AuthExperience, AuthModal, type AuthViewMode } from './components/AuthDialog';
 import type { User } from 'firebase/auth';
 
 import type {ProjectLink} from './services/projectLinks';
@@ -202,45 +202,68 @@ import {
   AdminKycReviewItem,
 } from './types';
 
+import { devRetryUrl, retryImport } from './utils/staleVersion';
+
+function lazyRetry<T extends React.ComponentType<any>>(
+  load: () => Promise<{ default: T }>,
+  devPath: string,
+  pick?: (mod: any) => T,
+) {
+  return lazy(() =>
+    retryImport(load, {
+      retryLoad: import.meta.env.DEV
+        ? attempt =>
+            import(/* @vite-ignore */ devRetryUrl(devPath, attempt)).then(m =>
+              pick ? { default: pick(m) } : m,
+            )
+        : undefined,
+    }),
+  );
+}
+
 // Below the fold on home, or only inside drawers that are lazy themselves.
-const DestinationDiscovery = lazy(() => import('./components/DestinationDiscovery'));
-const TripPlan = lazy(() => import('./components/TripPlan'));
+const DailyDestinationHome = lazyRetry(() => import('./components/DailyDestinationHome'), '/src/components/DailyDestinationHome.tsx');
+const DestinationDiscovery = lazyRetry(() => import('./components/DestinationDiscovery'), '/src/components/DestinationDiscovery.tsx');
+import { usePublishedArticles } from './components/LifestyleSuggestions';
+import { lifestyleGuides } from './domain/lifestyleGuides';
+import type { ParsedSearchIntent } from './domain/searchIntent';
+const TripPlan = lazyRetry(() => import('./components/TripPlan'), '/src/components/TripPlan.tsx');
 import type { TripChoice } from './components/TripPlan';
 import { enquirySteps, isTripTask, noteAsked, ownTask, stepOfCategory, tripDetails, tripTaskId, type StepLookup, type Trip } from './domain/tripPlan';
 import { serviceNode } from './domain/marketTree';
 import { destinationDay } from './domain/destinationClock';
-const StaffCalendar = lazy(() => import('./components/StaffCalendar').then(m => ({ default: m.StaffCalendar })));
-const AboutContent = lazy(() => import('./components/AboutContent').then(m => ({ default: m.AboutContent })));
-const Resolution = lazy(() => import('./components/Resolution'));
-const DemoMarket = lazy(() => import('./components/Showcase').then(m=>({default:m.DemoMarket})));
-const ReferenceImport = lazy(() => import('./components/ReferenceImport').then(m=>({default:m.ReferenceImport})));
-const OperatorTasks = lazy(()=>import('./components/BusinessTasks'))
-const EmployeeDesk = lazy(()=>import('./components/StaffAccess').then(m=>({default:m.EmployeeDesk})))
-const IslandLibrary = lazy(() => import('./components/IslandLibrary'));
-const OnboardingQuiz = lazy(() => import('./components/OnboardingQuiz'));
+const StaffCalendar = lazyRetry(() => import('./components/StaffCalendar').then(m => ({ default: m.StaffCalendar })), '/src/components/StaffCalendar.tsx', m => m.StaffCalendar);
+const AboutContent = lazyRetry(() => import('./components/AboutContent').then(m => ({ default: m.AboutContent })), '/src/components/AboutContent.tsx', m => m.AboutContent);
+const Resolution = lazyRetry(() => import('./components/Resolution'), '/src/components/Resolution.tsx');
+const DemoMarket = lazyRetry(() => import('./components/Showcase').then(m=>({default:m.DemoMarket})), '/src/components/Showcase.tsx', m => m.DemoMarket);
+const ReferenceImport = lazyRetry(() => import('./components/ReferenceImport').then(m=>({default:m.ReferenceImport})), '/src/components/ReferenceImport.tsx', m => m.ReferenceImport);
+const OperatorTasks = lazyRetry(()=>import('./components/BusinessTasks'), '/src/components/BusinessTasks.tsx');
+const EmployeeDesk = lazyRetry(()=>import('./components/StaffAccess').then(m=>({default:m.EmployeeDesk})), '/src/components/StaffAccess.tsx', m => m.EmployeeDesk);
+const IslandLibrary = lazyRetry(() => import('./components/IslandLibrary'), '/src/components/IslandLibrary.tsx');
+const OnboardingQuiz = lazyRetry(() => import('./components/OnboardingQuiz'), '/src/components/OnboardingQuiz.tsx');
 import FirstScreenConcierge, {
   QuickActionTarget,
   HeroSearchPayload,
 } from './components/FirstScreenConcierge';
-const RealEstateHub = lazy(() => import('./components/RealEstateHub'));
+const RealEstateHub = lazyRetry(() => import('./components/RealEstateHub'), '/src/components/RealEstateHub.tsx');
 import type { StudioUnitDraft } from './components/AdminPropertyStudioModal';
-const ExperiencesAndCatalog = lazy(() => import('./components/ExperiencesAndCatalog'));
-const LifePlan = lazy(() => import('./components/LifePlan'));
+const ExperiencesAndCatalog = lazyRetry(() => import('./components/ExperiencesAndCatalog'), '/src/components/ExperiencesAndCatalog.tsx');
+const LifePlan = lazyRetry(() => import('./components/LifePlan'), '/src/components/LifePlan.tsx');
 import type { ServicesFilterKey } from './components/ServicesMarketplace';
-const ServicesMarketplace = lazy(() => import('./components/ServicesMarketplace'));
+const ServicesMarketplace = lazyRetry(() => import('./components/ServicesMarketplace'), '/src/components/ServicesMarketplace.tsx');
 import { chapterOf, chapters, planNote, visibleSituations, type ChapterId, type HomesLink, type Situation } from './domain/situations';
 import { lifeHref } from './domain/lifeRoute';
 import { useSituations } from './services/situationsLive';
-const IslandLife = lazy(() => import('./components/IslandLife'));
-const InvestmentRealEstate = lazy(() => import('./components/InvestmentRealEstate'));
-const Consoles = lazy(() => import('./components/Consoles'));
-const CrmProfileHub = lazy(() => import('./components/CrmProfileHub'));
-const DestinationConfigLayer = lazy(() => import('./components/DestinationConfigLayer'));
-const GoogleDriveWorkspace = lazy(() => import('./components/GoogleDriveWorkspace'));
-const GeoKnowledgeSection = lazy(() => import('./components/GeoKnowledgeSection'));
+const IslandLife = lazyRetry(() => import('./components/IslandLife'), '/src/components/IslandLife.tsx');
+const InvestmentRealEstate = lazyRetry(() => import('./components/InvestmentRealEstate'), '/src/components/InvestmentRealEstate.tsx');
+const Consoles = lazyRetry(() => import('./components/Consoles'), '/src/components/Consoles.tsx');
+const CrmProfileHub = lazyRetry(() => import('./components/CrmProfileHub'), '/src/components/CrmProfileHub.tsx');
+const DestinationConfigLayer = lazyRetry(() => import('./components/DestinationConfigLayer'), '/src/components/DestinationConfigLayer.tsx');
+const GoogleDriveWorkspace = lazyRetry(() => import('./components/GoogleDriveWorkspace'), '/src/components/GoogleDriveWorkspace.tsx');
+const GeoKnowledgeSection = lazyRetry(() => import('./components/GeoKnowledgeSection'), '/src/components/GeoKnowledgeSection.tsx');
 import { HeaderCurrencySelect } from './components/HeaderCurrencySelect';
-const BecomePartnerPortal = lazy(() => import('./components/BecomePartnerPortal'));
-const TripBundleDrawer = lazy(() => import('./components/TripBundleDrawer'));
+const BecomePartnerPortal = lazyRetry(() => import('./components/BecomePartnerPortal'), '/src/components/BecomePartnerPortal.tsx');
+const TripBundleDrawer = lazyRetry(() => import('./components/TripBundleDrawer'), '/src/components/TripBundleDrawer.tsx');
 import { PromoSpotlightBand } from './components/MarketplaceTrustAndPromos';
 import { TripBundleProvider, useTripBundle } from './tripBundle';
 import {
@@ -420,9 +443,27 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   );
   const nextSearch = useRef<HeroSearchPayload | undefined>(undefined);
   const pendingAptRef = useRef<string | null>(null);
+  const pendingEventParamsRef = useRef<Record<string, string> | null>(null);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  const [signingIn, setSigningIn] = useState(false);
+  const [authHeaderHint, setAuthHeaderHint] = useState<{ firstName: string; initials: string } | null>(() => {
+    try {
+      const raw = window.localStorage.getItem('myuno_auth_hint');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as { firstName?: unknown; initials?: unknown };
+      if (typeof parsed.initials !== 'string' || !parsed.initials.trim()) return null;
+      return {
+        firstName: typeof parsed.firstName === 'string' ? parsed.firstName.slice(0, 40) : '',
+        initials: parsed.initials.slice(0, 2).toUpperCase(),
+      };
+    } catch {
+      return null;
+    }
+  });
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<AuthViewMode>('signin');
+  const [authRevision, setAuthRevision] = useState(0);
+  const authWaitersRef = useRef<Array<() => void>>([]);
   const [authError, setAuthError] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -645,6 +686,34 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const [serviceLoading, setServiceLoading] = useState(false);
 
   const isAuthenticated = Boolean(firebaseUser && firebaseUser.emailVerified);
+  const hasUnverifiedSession = Boolean(firebaseUser && !firebaseUser.emailVerified);
+  useEffect(() => {
+    if (!authReady) return;
+    if (isAuthenticated) {
+      const display = (profile?.name || firebaseUser?.displayName || '').trim();
+      const firstName = display.split(/\s+/)[0] || '';
+      const initials = (display || 'G')
+        .split(/\s+/)
+        .map((part) => part[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase();
+      const next = { firstName, initials };
+      setAuthHeaderHint(next);
+      try {
+        window.localStorage.setItem('myuno_auth_hint', JSON.stringify(next));
+      } catch {
+        /* storage unavailable */
+      }
+    } else {
+      setAuthHeaderHint(null);
+      try {
+        window.localStorage.removeItem('myuno_auth_hint');
+      } catch {
+        /* storage unavailable */
+      }
+    }
+  }, [authReady, isAuthenticated, profile?.name, firebaseUser?.displayName]);
   const canPublish =
     isAdmin || Boolean(profile?.activeRoles?.some((r) => r === 'owner' || r === 'provider'));
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
@@ -887,6 +956,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     [syncCanonicalCurrencies]
   );
 
+  const resolveAuthWaiters = useCallback(() => {
+    const waiters = authWaitersRef.current.splice(0, authWaitersRef.current.length);
+    for (const done of waiters) done();
+  }, []);
+
   useEffect(() => {
     // The first render does not wait for Firebase. The SDK restores a session asynchronously, so
     // the boot scope is anonymous exactly as before; the auth listener switches it once known.
@@ -897,37 +971,55 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
     return live(({ au, auth }) => au.onAuthStateChanged(auth, (user) => {
       setFirebaseUser(user);
+      setAuthRevision((r) => r + 1);
       if (user) setAuthError(null);
+      if (user?.emailVerified) {
+        setAuthModalOpen(false);
+        resolveAuthWaiters();
+      }
       setAuthReady(true);
       const nextScope = `${destinationRef.current}|${user?.emailVerified ? user.uid : 'anon'}`;
       if (lastBootScopeRef.current === nextScope) return;
       lastBootScopeRef.current = nextScope;
       void loadWorkspaceData(user, destinationRef.current);
     }));
-  }, [loadWorkspaceData]);
+  }, [loadWorkspaceData, resolveAuthWaiters]);
 
-  const handleSignIn = async () => {
-    if (signingIn) return;
-    setSigningIn(true);
-    setAuthError(null);
-    try {
-      // Open the popup without yielding when the SDK is loaded, so the click still counts as a gesture.
-      const { au, auth, googleProvider } = firebaseIfLoaded() ?? await firebase();
-      await au.signInWithPopup(auth, googleProvider);
-    } catch (err: unknown) {
-      const code =
-        typeof err === 'object' && err !== null && 'code' in err
-          ? String((err as { code?: unknown }).code)
-          : '';
-      // Closing or cancelling the Google sign-in window is a normal user action, not a crash.
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        return;
+  const handleEmailVerified = useCallback(
+    (verifiedUser: User) => {
+      setFirebaseUser(verifiedUser);
+      setAuthRevision((r) => r + 1);
+      setAuthError(null);
+      const nextScope = `${destinationRef.current}|${verifiedUser.uid}`;
+      if (lastBootScopeRef.current !== nextScope) {
+        lastBootScopeRef.current = nextScope;
+        void loadWorkspaceData(verifiedUser, destinationRef.current);
       }
-      setAuthError(describeSignInError(code, lang === 'ru').message);
-    } finally {
-      setSigningIn(false);
-    }
-  };
+      resolveAuthWaiters();
+    },
+    [loadWorkspaceData, resolveAuthWaiters]
+  );
+
+  const openAuthDialog = useCallback(
+    (requestedMode?: AuthViewMode): Promise<void> => {
+      setAuthError(null);
+      const mode: AuthViewMode =
+        firebaseUser && !firebaseUser.emailVerified ? 'verify' : requestedMode ?? 'signin';
+      setAuthModalMode(mode);
+      setAuthModalOpen(true);
+      return new Promise<void>((resolve) => {
+        authWaitersRef.current.push(resolve);
+      });
+    },
+    [firebaseUser]
+  );
+
+  const closeAuthDialog = useCallback(() => {
+    setAuthModalOpen(false);
+    resolveAuthWaiters();
+  }, [resolveAuthWaiters]);
+
+  const handleSignIn = useCallback(() => openAuthDialog(), [openAuthDialog]);
 
   const handleSignOut = async () => {
     // Only a loaded Drive module can hold a token; import() of a loaded module resolves at once.
@@ -1937,17 +2029,31 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     return {projects, sales, tours, services, providers, fleet, cars, yachts};
   }, [propertyComplexes, guestOfferings, catalogVerticals, charters, serviceProviders, activeDestinationId, reviews, guideLinks]);
 
+  const editorialFeedDest = activeDestinationId === 'bali' ? 'bali' : 'phuket';
+  const { articles: publishedLifestyleArticles } = usePublishedArticles(editorialFeedDest, 100);
+  const destinationEvents = useMemo(
+    () => (activeDestinationId === 'phuket' || activeDestinationId === 'bali' ? publishedLifestyleArticles : []),
+    [activeDestinationId, publishedLifestyleArticles],
+  );
+  const destinationPlaces = useMemo(
+    () => (activeDestinationId === 'phuket' ? lifestyleGuides(lang === 'ru' ? 'ru' : 'en') : []),
+    [activeDestinationId, lang],
+  );
+
   const searchSources = useMemo<SearchSources>(() => ({
     verticals: catalogVerticals,
     complexes: market.projects, stays: [], investments: [],
     offerings: [...market.tours, ...market.services],
     serviceIds: new Set(market.services.map(o => o.id)),
     saleIds: new Set(market.sales.map(o => o.id)),
-    charters: market.fleet, providers: market.providers, situations: situations.map((s) => {
+    charters: market.fleet, providers: market.providers,
+    events: destinationEvents,
+    places: destinationPlaces,
+    situations: situations.map((s) => {
       const c = chapters.find((x) => x.id === s.chapter)!;
       return { id: s.id, titleRu: s.ru, titleEn: s.en, problemRu: c.ru, problemEn: c.en, category: s.words ?? '' };
     }),
-  }), [market,catalogVerticals,situations]);
+  }), [market, catalogVerticals, situations, destinationEvents, destinationPlaces]);
 
   // Read only approved listings. Keep booking and account state in the active region.
   const regionalSources=useMemo(()=>new Map(destinations.map(({id})=>{
@@ -2013,6 +2119,64 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       setActiveTab('stays');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+  };
+
+  const EVENT_QUERY_KEYS = ['when', 'area', 'cat', 'family', 'free', 'indoor', 'col', 'q'] as const;
+
+  const openEventsWithParams = (eventParams: Record<string, string>) => {
+    const clean: Record<string, string> = {};
+    for (const [k, v] of Object.entries(eventParams)) {
+      if (v && v.trim()) clean[k] = v.trim();
+    }
+    const urlParams = new URLSearchParams(window.location.search);
+    for (const k of EVENT_QUERY_KEYS) urlParams.delete(k);
+    for (const [k, v] of Object.entries(clean)) urlParams.set(k, v);
+    const qs = urlParams.toString();
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${qs ? '?' + qs : ''}`);
+    pendingEventParamsRef.current = clean;
+    const eventsNiche = niches.find((n) => n[0] === 'experiences' && n[1] === 'events');
+    if (eventsNiche) openMarket(eventsNiche);
+    else openMarket('experiences');
+  };
+
+  const handleApplySearchIntent = (intent: ParsedSearchIntent) => {
+    const base = {
+      query: intent.cleanQuery,
+      checkInDate: '',
+      checkOutDate: '',
+      guests: 1,
+      timestamp: Date.now(),
+    };
+    if (intent.target === 'events') {
+      const params: Record<string, string> = {};
+      if (intent.when) params.when = intent.when;
+      if (intent.area) params.area = intent.area;
+      if (intent.eventCategory) params.cat = intent.eventCategory;
+      if (intent.family) params.family = '1';
+      if (intent.free) params.free = '1';
+      if (intent.indoor) params.indoor = '1';
+      if (intent.collectionId) params.col = intent.collectionId;
+      if (intent.cleanQuery) params.q = intent.cleanQuery;
+      openEventsWithParams(params);
+      return;
+    }
+    if (intent.target === 'experiences') {
+      routeHeroSearch({ ...base, marketMode: 'experiences', vertical: intent.expVertical });
+      return;
+    }
+    if (intent.target === 'services') {
+      routeHeroSearch({ ...base, marketMode: 'services', vertical: intent.svcCategory });
+      return;
+    }
+    if (intent.target === 'stays') {
+      routeHeroSearch({ ...base, marketMode: 'rent', rentalMode: intent.rentalMode });
+      return;
+    }
+    if (intent.target === 'buy') {
+      routeHeroSearch({ ...base, marketMode: 'buy' });
+      return;
+    }
+    openSituation({ query: intent.cleanQuery });
   };
 
   const handleUpdatePartnerAccount = async (params: {
@@ -2197,6 +2361,16 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     } else {
       params.delete('exp');
     }
+    const nextEventParams = pendingEventParamsRef.current;
+    if (activeTab === 'experiences' && experienceVerticalFilter === 'events') {
+      if (nextEventParams) {
+        for (const k of ['when', 'area', 'cat', 'family', 'free', 'indoor', 'col', 'q']) params.delete(k);
+        for (const [k, v] of Object.entries<string>(nextEventParams)) params.set(k, v);
+        pendingEventParamsRef.current = null;
+      }
+    } else {
+      for (const k of ['when', 'area', 'cat', 'family', 'free', 'indoor', 'col']) params.delete(k);
+    }
     if (activeTab === 'investments') {
       params.set('inv', investmentSection);
     } else {
@@ -2331,11 +2505,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     );
 
   const primaryNavItems=[
-    {id:'stays' as const,label:t('Аренда','Rent'),hasSubmenu:'stays' as const},
-    {id:'investments' as const,label:t('Покупка','Buy'),hasSubmenu:'investments' as const},
-    {id:'experiences' as const,label:t('Впечатления','Experiences'),hasSubmenu:'experiences' as const},
-    {id:'services' as const,label:t('Услуги','Services'),hasSubmenu:'services' as const},
-    {id:'situations' as const,label:t('Жизнь на острове','Island life'),hasSubmenu:'situations' as const},
+    {id:'stays' as const,label:t(marketNames.stays.ru,marketNames.stays.en),hasSubmenu:'stays' as const},
+    {id:'investments' as const,label:t(salesHub.ru,salesHub.en),hasSubmenu:'investments' as const},
+    {id:'experiences' as const,label:t(marketNames.experiences.ru,marketNames.experiences.en),hasSubmenu:'experiences' as const},
+    {id:'services' as const,label:t(marketNames.services.ru,marketNames.services.en),hasSubmenu:'services' as const},
+    {id:'situations' as const,label:t(marketNames.situations.ru,marketNames.situations.en),hasSubmenu:'situations' as const},
   ];
 
   const edition = activeDestinationId==='phuket'||activeDestinationId==='bali' ? '/'+activeDestinationId : '';
@@ -2357,17 +2531,17 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     const itemBase="group/item w-full px-3 min-h-11 rounded-ctl flex items-center justify-between gap-2 text-left text-sm transition-colors cursor-pointer";
     const itemClass=(active:boolean)=>`${itemBase} ${active?'bg-brand-50 text-brand font-semibold':'text-ink font-medium hover:bg-brand-50/70 hover:text-brand'}`;
     const headings={
-      stays:t('Аренда жилья','Places to stay'),
-      investments:t('Покупка недвижимости','Homes for sale'),
-      experiences:t('Впечатления','Experiences'),
-      services:t('Услуги','Local services'),
-      situations:t('Жизнь на острове','Island life'),
+      stays:t('Аренда жилья','Rent · Stays'),
+      investments:t('Покупка недвижимости','Buy · Property'),
+      experiences:t(marketNames.experiences.ru,marketNames.experiences.en),
+      services:t(marketNames.services.ru,marketNames.services.en),
+      situations:t(marketNames.situations.ru,marketNames.situations.en),
     };
     const all={
-      stays:t('Всё жильё','All stays'),
+      stays:t('Вся аренда','All rentals'),
       experiences:t('Все впечатления','All experiences'),
       services:t('Все услуги','All services'),
-      investments:t('Все объекты на продажу','All homes for sale'),
+      investments:t('Все объекты на покупку','All properties to buy'),
       situations:t('Все ситуации','All situations'),
     };
     const situation=openSituation;
@@ -2538,6 +2712,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     .join('')
     .slice(0, 2)
     .toUpperCase();
+  const headerSigned = isAuthenticated || (!authReady && Boolean(authHeaderHint));
+  const headerFirstName = isAuthenticated
+    ? profile?.name?.split(' ')[0] || firebaseUser?.displayName?.split(' ')[0] || t('Кабинет', 'Account')
+    : authHeaderHint?.firstName || t('Кабинет', 'Account');
+  const headerInitials = isAuthenticated ? userInitials : authHeaderHint?.initials || 'G';
 
   return (
     <CatalogState.Provider value={dbLoading || retryingCatalog ? 'loading' : catalogError && !(preview && catalogVerticals.length) ? 'error' : 'ready'}>
@@ -2549,7 +2728,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           {t('Перейти к содержимому','Skip to content')}
         </a>
         {/* SINGLE UNIFIED STICKY HEADER (3-Zone Contract with Structured Submenus) */}
-        <header data-signed={!!liveUid} data-home={activeTab==="home"} className="site-header sticky top-0 z-40 bg-field border-b border-line">
+        <header data-signed={headerSigned} data-home={activeTab==="home"} className="site-header sticky top-0 z-40 bg-field border-b border-line">
           <div className="masthead max-w-[1360px] mx-auto px-4 sm:px-6 h-[55px] sm:h-[63px] lg:h-[67px] flex items-center justify-between gap-1 sm:gap-3">
             {/* Zone 1: Clean single-line brand wordmark */}
             <button
@@ -2703,7 +2882,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 <HeaderPreferences destination={activeDestination} dark={dark} onToggleTheme={toggleDark} />
               </div>
 
-              {liveUid && (
+              {liveUid ? (
                 <NotificationInbox
                   uid={liveUid}
                   notifications={notifications}
@@ -2720,13 +2899,15 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     }
                   }}
                 />
-              )}
+              ) : headerSigned ? (
+                <span aria-hidden="true" className="hidden sm:inline-block size-11 shrink-0" />
+              ) : null}
 
               <div ref={accountMenuRef} className="relative shrink-0">
                 <button
                   type="button"
                   onClick={() => setAccountMenuOpen((prev) => !prev)}
-                  aria-label={isAuthenticated
+                  aria-label={headerSigned
                     ? t('Меню и личный кабинет', 'Menu & account')
                     : t('Меню и вход', 'Menu & Sign In')}
                   aria-expanded={accountMenuOpen}
@@ -2738,14 +2919,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   ) : (
                     <Menu className="w-4 h-4 text-ink" strokeWidth={1.75} />
                   )}
-                   {!isAuthenticated&&<span className="phone-login sm:hidden text-xs font-semibold text-brand">{t('Войти','Sign in')}</span>}
-                  <span className={`text-xs font-semibold text-ink ${isAuthenticated ? 'hidden xl:inline max-w-[100px] truncate' : 'sr-only'}`}>
-                    {isAuthenticated
-                      ? profile?.name?.split(' ')[0] || t('Кабинет', 'Account')
+                   {!headerSigned&&<span className="phone-login sm:hidden text-xs font-semibold text-brand">{t('Войти','Sign in')}</span>}
+                  <span className={`text-xs font-semibold text-ink ${headerSigned ? 'hidden xl:inline max-w-[100px] truncate' : 'sr-only'}`}>
+                    {headerSigned
+                      ? headerFirstName
                       : t('Меню и вход', 'Menu & Sign In')}
                   </span>
-                  <span className={`w-7 h-7 rounded-full bg-navy-surface text-white text-xs font-bold items-center justify-center ${isAuthenticated ? "flex" : "hidden sm:flex"}`}>
-                    {isAuthenticated ? userInitials : <LogIn className="w-3.5 h-3.5" strokeWidth={1.75} />}
+                  <span className={`w-7 h-7 rounded-full bg-navy-surface text-white text-xs font-bold items-center justify-center ${headerSigned ? "flex" : "hidden sm:flex"}`}>
+                    {headerSigned ? headerInitials : <LogIn className="w-3.5 h-3.5" strokeWidth={1.75} />}
                   </span>
                 </button>
 
@@ -2764,10 +2945,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         <div className="font-display font-bold text-sm text-ink truncate">
                           {isAuthenticated
                             ? profile?.name || firebaseUser?.displayName || t('Клиент', 'Guest')
-                            : t('Гостевой доступ', 'Guest Mode')}
+                            : hasUnverifiedSession
+                              ? t('Подтвердите почту', 'Verify your email')
+                              : t('Гостевой доступ', 'Guest Mode')}
                         </div>
                         <div className="text-xs text-muted break-words mt-0.5">
-                          {isAuthenticated
+                          {isAuthenticated || hasUnverifiedSession
                             ? firebaseUser?.email
                             : t('Войдите, чтобы увидеть свои бронирования и заявки', 'Sign in for bookings & My Hub')}
                         </div>
@@ -2789,6 +2972,30 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
                           <span>{t('Выйти', 'Sign Out')}</span>
                         </button>
+                      ) : hasUnverifiedSession ? (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAccountMenuOpen(false);
+                              void openAuthDialog('verify');
+                            }}
+                            className="min-h-10 px-3 py-1.5 rounded-ctl bg-brand hover:bg-brand-hover text-white font-semibold inline-flex items-center transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            {t('Подтвердить', 'Verify')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAccountMenuOpen(false);
+                              void handleSignOut();
+                            }}
+                            aria-label={t('Выйти', 'Sign Out')}
+                            className="min-h-10 min-w-10 px-2.5 py-1.5 rounded-ctl border border-line text-muted hover:text-ink hover:bg-mist inline-flex items-center justify-center transition-colors cursor-pointer"
+                          >
+                            <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          </button>
+                        </div>
                       ) : (
                         <button
                           type="button"
@@ -3283,6 +3490,15 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
           <ConfirmHost />
           <GuestRequestHost signIn={()=>void handleSignIn()}/>
+          <AuthModal
+            open={authModalOpen}
+            initialMode={authModalMode}
+            unverifiedUser={hasUnverifiedSession ? firebaseUser : null}
+            onClose={closeAuthDialog}
+            onAuthenticated={resolveAuthWaiters}
+            onVerified={handleEmailVerified}
+            onSignOut={handleSignOut}
+          />
 
           {liveUid && !queueReady && (
             <div role="status" className="p-3 text-center">
@@ -3384,6 +3600,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             timestamp: Date.now(),
                           });
                         }}
+                        onApplyIntent={handleApplySearchIntent}
+                        onOpenEvents={() => openEventsWithParams({})}
                         onOpenSearchHit={(hit, criteria) => {
                           if (hit.group === 'rentals' && propertyComplexes.some((c) => c.id === hit.id)) {
                             const search = { ...criteria, marketMode: 'rent' as const };
@@ -3412,6 +3630,21 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
                       <MarketplaceGrid>
                         {(!catalogError||preview)&&catalogNotice}
+
+                        {homeMode === 'all' && (
+                          <Suspense fallback={null}>
+                            <DailyDestinationHome
+                              destinationId={activeDestinationId}
+                              destinationName={activeDestinationName}
+                              offerings={market.tours}
+                              charters={market.yachts}
+                              onOpenMarket={openMarket}
+                              onOpenEventsWithParams={openEventsWithParams}
+                              onOpenTripPlan={openTrip}
+                              onOpenSituations={() => openSituation()}
+                            />
+                          </Suspense>
+                        )}
 
                         {homeMode !== 'all' && !(homeMode==='rent' && activeDestinationId==='phuket') && (
                           <div className="flex flex-wrap items-center justify-between gap-2 -mb-3">
@@ -3815,6 +4048,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       onSettleInvoice={handleSettleInvoice}
                       onCancelBooking={handleCancelBookingRefund}
                       onReleaseOrRefundInvoice={handleReleaseOrRefundInvoice}
+                      authUser={firebaseUser}
+                      authRevision={authRevision}
+                      onAuthUserUpdated={() => setAuthRevision((r) => r + 1)}
                     /></>
                   ) : liveUid && dbLoading ? (
                     <div role="status" className="py-24 flex flex-col items-center justify-center text-center text-ink">
@@ -3822,22 +4058,40 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       <p className="text-sm text-muted">{t('Загружаем профиль…', 'Loading account…')}</p>
                     </div>
                   ) : (
-                    <section className="mx-auto my-4 grid max-w-4xl overflow-hidden rounded-sheet border border-line bg-white md:my-12 md:grid-cols-2">
-                      <div className="relative h-36 md:h-auto">
-                        <img src="/guides/bang.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    <section className="mx-auto my-4 grid max-w-4xl overflow-hidden rounded-sheet border border-line bg-white shadow-card md:my-10 md:grid-cols-12 items-stretch">
+                      <div className="relative min-h-44 md:col-span-5 md:min-h-full">
+                        <img
+                          src="/guides/bang.webp"
+                          alt={t('Побережье Пхукета', 'Phuket coastline')}
+                          referrerPolicy="no-referrer"
+                          className="absolute inset-0 h-full w-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
+                        <div className="relative flex h-full flex-col justify-end p-6 sm:p-7 text-white space-y-2">
+                          <span className="text-xs font-semibold tracking-tight text-navy-muted">
+                            myUNO · {activeDestinationName}
+                          </span>
+                          <p className="text-base font-semibold leading-snug text-balance">
+                            {t(
+                              'Единый кабинет для аренды, услуг, документов и связи с командой на месте.',
+                              'One account for stays, local services, documents, and direct team support.'
+                            )}
+                          </p>
+                          <p className="text-xs text-navy-muted leading-relaxed">
+                            {t(
+                              'Уже отправляли заявку ранее? Используйте тот же адрес электронной почты.',
+                              'Already sent an enquiry earlier? Sign in with the same email address.'
+                            )}
+                          </p>
+                        </div>
                       </div>
-                      <div className="space-y-5 p-5 sm:p-9">
-                        <h1 className="text-2xl font-bold text-ink">{t('Войдите в личный кабинет','Sign in to your account')}</h1>
-                        <p className="text-base leading-relaxed text-muted">
-                          {t('Здесь вы найдёте свои бронирования, ответы команды и избранные предложения.',
-                             'Find your bookings, messages from our team and saved offers here.')}
-                        </p>
-                        <button type="button" onClick={handleSignIn}
-                          className="flex w-full min-h-12 items-center justify-center gap-3 rounded-ctl bg-brand px-4 text-base font-semibold text-white hover:bg-brand-hover">
-                          <LogIn size={19} aria-hidden />
-                          {t('Войти через Google', 'Sign in with Google')}
-                        </button>
-                        <p className="text-sm text-muted">{t('Уже отправляли заявку? Выберите тот же аккаунт Google.', 'Already sent a request? Use the same Google account.')}</p>
+                      <div className="p-5 sm:p-8 md:col-span-7">
+                        <AuthExperience
+                          variant="inline"
+                          unverifiedUser={hasUnverifiedSession ? firebaseUser : null}
+                          onVerified={handleEmailVerified}
+                          onSignOut={handleSignOut}
+                        />
                       </div>
                     </section>
                   )}
@@ -4037,12 +4291,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               className="fixed inset-x-0 bottom-0 z-30 flex justify-around bg-field border-t border-line pb-[env(safe-area-inset-bottom)] text-muted">
               {/* The account stays in the top bar for everyone; the last place goes to the trip plan. */}
               {([
-
-                [Compass,t('Обзор','Explore'),'home'],
-                [House,t('Аренда','Rent'),'stays'],
-                [Sailboat,t('Досуг','Leisure'),'experiences'],
-                [Briefcase,t('Услуги','Services'),'services'],
-                [Building2,t('Покупка','Buy'),'investments'],
+                [Compass,t('Обзор','Home'),'home'],
+                [House,t(marketNames.stays.ru,marketNames.stays.en),'stays'],
+                [Building2,t(salesHub.ru,salesHub.en),'investments'],
+                [Sailboat,t(marketNames.experiences.ru,marketNames.experiences.en),'experiences'],
+                [Briefcase,t(marketNames.services.ru,marketNames.services.en),'services'],
                 [ListChecks,t('Поездка','Trip'),'trip'],
               ] as const).map(([Icon,label,target])=>{
                 const isCurrent = activeTab === target;
@@ -4277,10 +4530,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               ) : (
                 <button
                   type="button"
-                  onClick={handleSignIn}
+                  onClick={() => void handleSignIn()}
                   className="min-h-11 text-navy-ink hover:text-white font-semibold hover:underline cursor-pointer"
                 >
-                  {t('Войти через Google →', 'Sign In with Google →')}
+                  {hasUnverifiedSession
+                    ? t('Подтвердить почту →', 'Verify email →')
+                    : t('Войти в личный кабинет →', 'Sign in to account →')}
                 </button>
               )}
               </span>

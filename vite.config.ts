@@ -9,8 +9,20 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  const disableHmr = process.env.DISABLE_HMR === 'true';
   return {
     plugins: [mediaOriginPlugin(), localizedJsx(), siteTexts(), react(), tailwindcss(), {
+      name: 'disable-studio-ws',
+      apply: 'serve',
+      transform(code, id) {
+        if (!disableHmr) return null;
+        if (!id.endsWith('/vite/dist/client/client.mjs') && id !== '/@vite/client') return null;
+        return code.replace(
+          'transport.connect(createHMRHandler(handleMessage));',
+          '/* HMR WebSocket disabled in studio preview */',
+        );
+      },
+    }, {
       name: 'precompress-static',
       apply: 'build',
       writeBundle(options, bundle) {
@@ -77,8 +89,9 @@ export default defineConfig(() => {
       allowedHosts: true,
       // Studio disables live updates during edits. Native file events must still
       // invalidate Vite's transformed modules for the next explicit refresh.
-      hmr: process.env.DISABLE_HMR !== 'true',
-      watch: process.env.DISABLE_HMR === 'true' ? { usePolling: false } : {},
+      hmr: !disableHmr,
+      ws: disableHmr ? false : undefined,
+      watch: disableHmr ? { usePolling: false } : {},
     },
   };
 });

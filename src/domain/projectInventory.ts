@@ -4,6 +4,7 @@ export function hasPublicOffer(projectId: string, unit: PhysicalUnit) {
   return (
     unit.propertyId === projectId &&
     unit.status === 'available' &&
+    Array.isArray(unit.offers) &&
     unit.offers.some((o) =>
       o.mode === 'sale'
         ? o.price > 0
@@ -16,14 +17,16 @@ export function hasPublicOffer(projectId: string, unit: PhysicalUnit) {
 
 // A matching bedroom count and a matching price must belong to the same inventory record.
 export function matchingInventory(
-  units: PropertyUnitSummary[],
+  units: PropertyUnitSummary[] | null | undefined,
   mode: DealMode | 'all' = 'all',
   beds: number | 'any' = 'any',
   budget = 0,
 ) {
+  if (!Array.isArray(units) || units.length === 0) return [];
   const ids = new Set<string>();
   return units.filter((u) => {
     if (
+      !u ||
       !u.unitId ||
       ids.has(u.unitId) ||
       !Number.isSafeInteger(u.availableCount) ||
@@ -50,7 +53,7 @@ export function matchingInventory(
   });
 }
 
-export function inventoryCount(units: PropertyUnitSummary[]) {
+export function inventoryCount(units: PropertyUnitSummary[] | null | undefined) {
   return matchingInventory(units).reduce(
     (sum, unit) => sum + unit.availableCount,
     0,

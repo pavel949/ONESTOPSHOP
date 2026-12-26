@@ -7,7 +7,7 @@ import type { ShowcaseGroup, showcaseSearch } from '../utils/showcaseSearch';
 const names: Record<ShowcaseGroup, [string, string]> = {
   life: [marketNames.situations.ru, marketNames.situations.en],
   stays: ['Виллы и комплексы', 'Villas and residences'],
-  dining: ['Рестораны', 'Restaurants'],
+  dining: ['Рестораны и гастрономия', 'Restaurants & dining'],
   trips: [marketNames.experiences.ru, marketNames.experiences.en],
   services: [marketNames.services.ru, marketNames.services.en],
   flowers: ['Цветы', 'Flowers'],

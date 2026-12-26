@@ -1,7 +1,6 @@
 import { validPoint } from '../domain/catalogPresentation';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  APIProvider,
   Map as GoogleMap,
   AdvancedMarker,
   useMap,
@@ -22,6 +21,7 @@ import { DistanceCategory, ProjectCoordinates, ProjectDistanceItem } from '../ty
 import { useLanguage } from '../i18n';
 
 import { useMapsApiKey } from '../services/mapsKey';
+import GoogleMapsProvider, { GMP_ATTRIBUTION_IDS } from './GoogleMapsProvider';
 
 export interface ImportedGooglePlaceDetails {
   placeId: string;
@@ -57,6 +57,7 @@ const DESTINATION_CENTER: Record<string, { lat: number; lng: number; zoom: numbe
   phuket: { lat: 7.9843, lng: 98.3016, zoom: 12, region: 'TH' },
   bali: { lat: -8.65, lng: 115.14, zoom: 12, region: 'ID' },
   chiang_mai: { lat: 18.7983, lng: 98.9685, zoom: 13, region: 'TH' },
+  bangkok: { lat: 13.7563, lng: 100.5018, zoom: 12, region: 'TH' },
 };
 
 const KNOWN_AREAS: Record<string, string[]> = {
@@ -101,6 +102,15 @@ const KNOWN_AREAS: Record<string, string[]> = {
     'Riverside',
     'Chang Phueak',
   ],
+  bangkok: [
+    'Sukhumvit',
+    'Thonglor',
+    'Ekkamai',
+    'Sathorn',
+    'Silom',
+    'Riverside',
+    'Ari',
+  ],
 };
 
 const DESTINATION_LANDMARKS: Record<string, LandmarkSeed[]> = {
@@ -135,6 +145,13 @@ const DESTINATION_LANDMARKS: Record<string, LandmarkSeed[]> = {
     { label: 'One Nimman & Nimman Dining', category: 'dining', lat: 18.8001, lng: 98.9682 },
     { label: 'Chiang Mai Ram Hospital', category: 'hospital', lat: 18.7933, lng: 98.9781 },
     { label: 'Lanna International School', category: 'school', lat: 18.7285, lng: 98.9437 },
+  ],
+  bangkok: [
+    { label: 'Suvarnabhumi Airport (BKK)', category: 'airport', lat: 13.69, lng: 100.7501 },
+    { label: 'EmQuartier & Phrom Phong Shopping', category: 'shopping', lat: 13.7313, lng: 100.5697 },
+    { label: 'Thonglor Dining District', category: 'dining', lat: 13.7336, lng: 100.5828 },
+    { label: 'Bumrungrad International Hospital', category: 'hospital', lat: 13.7462, lng: 100.5525 },
+    { label: 'Bangkok Patana School', category: 'school', lat: 13.6612, lng: 100.6261 },
   ],
 };
 
@@ -213,10 +230,12 @@ function detectAreaFromAddress(
 
 function MapPanHelper({ target }: { target: ProjectCoordinates }) {
   const map = useMap();
+  const lat = target.lat;
+  const lng = target.lng;
   useEffect(() => {
     if (!map) return;
-    map.panTo(target);
-  }, [map, target.lat, target.lng]);
+    map.panTo({ lat, lng });
+  }, [map, lat, lng]);
   return null;
 }
 
@@ -242,6 +261,8 @@ function PlacesAutocompleteAndMapInner({
   onAutoFillDistances,
 }: PlacesAutocompleteInnerProps) {
   const { t } = useLanguage();
+  const tRef = useRef(t);
+  tRef.current = t;
   const placesLib = useMapsLibrary('places');
 
   const [query, setQuery] = useState('');
@@ -319,7 +340,7 @@ function PlacesAutocompleteAndMapInner({
           setSearchError(
             err instanceof Error
               ? err.message
-              : t('Ошибка поиска Google Maps', 'Google Maps search failed')
+              : tRef.current('Ошибка поиска Google Maps', 'Google Maps search failed')
           );
         });
     }, 300);
@@ -332,7 +353,7 @@ function PlacesAutocompleteAndMapInner({
         setLoadingSuggestions(false);
       }
     };
-  }, [placesLib, query, destinationId, retryTick, centerConfig.lat, centerConfig.lng, centerConfig.region, t]);
+  }, [placesLib, query, destinationId, retryTick, centerConfig.lat, centerConfig.lng, centerConfig.region]);
 
   const handleSelectSuggestion = useCallback(
     async (suggestion: google.maps.places.AutocompleteSuggestion) => {
@@ -386,13 +407,13 @@ function PlacesAutocompleteAndMapInner({
         setSearchError(
           err instanceof Error
             ? err.message
-            : t('Не удалось загрузить данные комплекса', 'Failed to fetch complex details')
+            : tRef.current('Не удалось загрузить данные комплекса', 'Failed to fetch complex details')
         );
       } finally {
         setFetchingDetails(false);
       }
     },
-    [placesLib, coordinates.lat, coordinates.lng, destinationId, area, onChangeCoordinates, resetSession, t]
+    [placesLib, destinationId, area, resetSession]
   );
 
   return (
@@ -565,13 +586,13 @@ function PlacesAutocompleteAndMapInner({
       <div className="relative h-56 w-full rounded-card overflow-hidden border border-line bg-mist">
         <GoogleMap
           mapId="DEMO_MAP_ID"
-          internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
+          internalUsageAttributionIds={GMP_ATTRIBUTION_IDS}
           defaultCenter={coordinates}
           defaultZoom={14}
           gestureHandling="greedy"
           streetViewControl={false}
           mapTypeControl={false}
-          colorScheme="DARK"
+          colorScheme="LIGHT"
           style={{ width: '100%', height: '100%' }}
           onClick={(e) => {
             const latLng = e.detail?.latLng;
@@ -673,9 +694,8 @@ export default function GoogleMapsLocationPicker({
       </div>
 
       {canUseGoogleMaps ? (
-        <APIProvider
+        <GoogleMapsProvider
           apiKey={MAPS_API_KEY}
-          libraries={['places', 'marker']}
           language={lang}
           region={region}
           onError={() => setMapsError(true)}
@@ -690,7 +710,7 @@ export default function GoogleMapsLocationPicker({
             onImportPlace={onImportPlace}
             onAutoFillDistances={items => { if (validPoint(coordinates)) onAutoFillDistances(items); }}
           />
-        </APIProvider>
+        </GoogleMapsProvider>
       ) : (
         <div className="p-3 rounded-ctl bg-white border border-line text-xs text-muted">
           {t(

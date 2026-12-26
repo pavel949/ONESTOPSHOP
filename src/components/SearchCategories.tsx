@@ -13,7 +13,7 @@ export function SearchCategories({destination,modes,current,choose,close,magazin
 }){
  const {t,lang}=useLanguage()
  const [text,edit]=React.useState('')
- const matches=text.trim()?heroDestinations(text,t):niches.filter(n=>['flowers','yachts','transfers','car-rental','tours','shows'].includes(n[1]))
+ const matches=text.trim()?heroDestinations(text,t):niches.filter(n=>['events','tours','yachts','transfers','car-rental','flowers'].includes(n[1]))
  const dialog=React.useRef<HTMLDialogElement>(null)
  React.useEffect(()=>{
   const el=dialog.current!
@@ -23,7 +23,7 @@ export function SearchCategories({destination,modes,current,choose,close,magazin
  const hints={
   all:t('Искать сразу во всех разделах','Search across marketplaces'),
   rent:t('Квартиры, виллы, отели и комплексы','Condos, villas, hotels and resorts'),
-  experiences:t('Яхты, экскурсии, рестораны и шоу','Yachts, tours, dining and shows'),
+  experiences:t('Афиша, экскурсии, яхты, рестораны, шоу и спа','Events, tours, yachts, dining, shows and spa'),
   services:t('Трансферы, авто, цветы и бытовые услуги','Transfers, vehicles, flowers and home care'),
   buy:t('Новостройки и вторичное жильё','New developments and resale homes'),
   situations:t('Что делать: визы, жильё, школы, здоровье','What to do: visas, homes, schools, health')

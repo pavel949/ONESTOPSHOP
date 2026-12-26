@@ -1,7 +1,7 @@
 import { lifePath, planSlug } from './lifeRoute';
 import { chapterOf } from './situations';
 // Stable public links reuse the existing catalogues, booking flows and query keys.
-import {marketNames} from './marketCopy';
+import {marketNames, salesName} from './marketCopy';
 export const hubs = [
   {
     id: 'stays',
@@ -22,7 +22,7 @@ export const hubs = [
     photo: 'p00',
   },
 ] as const;
-export const salesHub = {id:'investments', slug:'real-estate', ru:'Покупка недвижимости', en:'Homes for sale'} as const;
+export const salesHub = {id:'investments', slug:'real-estate', ...salesName} as const;
 export type Hub = 'investments' | (typeof hubs)[number]['id'];
 export function parentHub(tab: string) {
   return tab === 'investments' ? salesHub : hubs.find(h => h.id === tab);
@@ -41,7 +41,7 @@ export const niches = [
     'investments',
     'new-developments',
     'Новостройки',
-    'Off-plan projects',
+    'New developments',
     'inv',
     'new_builds',
     'c17',
@@ -50,7 +50,7 @@ export const niches = [
     'investments',
     'resale',
     'Вторичное жильё',
-    'Secondary market',
+    'Resale',
     'inv',
     'resale',
     'c15',
@@ -67,6 +67,16 @@ export const niches = [
   ],
   [
     'experiences',
+    'events',
+    'Афиша событий',
+    'Events',
+    'exp',
+    'events',
+    'c09',
+  ],
+  ['experiences', 'tours', 'Экскурсии', 'Tours', 'exp', 'hub:tours', 'c08'],
+  [
+    'experiences',
     'yachts',
     'Яхты и катамараны',
     'Yachts & catamarans',
@@ -74,12 +84,11 @@ export const niches = [
     'hub:yachts',
     'p09',
   ],
-  ['experiences', 'tours', 'Экскурсии', 'Tours', 'exp', 'hub:tours', 'c08'],
   [
     'experiences',
     'restaurants',
-    'Рестораны',
-    'Restaurants',
+    'Рестораны и гастрономия',
+    'Restaurants & dining',
     'exp',
     'restaurants',
     'c10',
@@ -91,6 +100,42 @@ export const niches = [
     'Shows & tickets',
     'exp',
     'shows_events',
+    'c09',
+  ],
+  [
+    'experiences',
+    'family',
+    'Семейный досуг',
+    'Family leisure',
+    'exp',
+    'hub:family',
+    'c08',
+  ],
+  [
+    'experiences',
+    'sports',
+    'Спорт и активный отдых',
+    'Sports & active',
+    'exp',
+    'hub:sports',
+    'c08',
+  ],
+  [
+    'experiences',
+    'wellness',
+    'Спа и велнес',
+    'Spa & wellness',
+    'exp',
+    'wellness_nature',
+    'c08',
+  ],
+  [
+    'experiences',
+    'attractions',
+    'Развлечения и достопримечательности',
+    'Attractions & sights',
+    'exp',
+    'hub:attractions',
     'c09',
   ],
   [
@@ -241,9 +286,15 @@ export function marketPageKey(params: URLSearchParams) {
 // Exact category queries can open a collection. Keep specific names as search filters.
 export function experienceCollection(query:string) {
   const q=query.trim().toLowerCase().replace(/\s+/g,' ');
+  if (/^(афиша|афиша событий|события|мероприятия|events|events calendar)$/.test(q)) return {vertical:'events',query:''};
   if (/^(яхты?|яхту|аренда яхты|яхты и катамараны|yachts?|yacht rental|yachts & catamarans)$/.test(q)) return {vertical:'hub:yachts',query:''};
   if (/^(катамаран[ы]?|catamarans?)$/.test(q)) return {vertical:'hub:yachts',query:query.trim()};
-  if (/^(restaurants?|ресторан[ы]?)$/.test(q)) return {vertical:'restaurants',query:''};
+  if (/^(restaurants?|ресторан[ы]?|рестораны и гастрономия|гастрономия|restaurants & dining|dining)$/.test(q)) return {vertical:'restaurants',query:''};
   if (/^(экскурсии|tours)$/.test(q)) return {vertical:'hub:tours',query:''};
+  if (/^(шоу|шоу и билеты|shows|shows & tickets)$/.test(q)) return {vertical:'shows_events',query:''};
+  if (/^(с детьми|семейный досуг|для детей|детям|family|family leisure|kids)$/.test(q)) return {vertical:'hub:family',query:''};
+  if (/^(спорт|спорт и активный отдых|активный отдых|гольф|дайвинг|серфинг|sports?|active|golf|diving)$/.test(q)) return {vertical:'hub:sports',query:''};
+  if (/^(спа|велнес|спа и велнес|спа, велнес и отдых|spa|wellness|spa & wellness|spa, wellness & leisure)$/.test(q)) return {vertical:'wellness_nature',query:''};
+  if (/^(развлечения|достопримечательности|развлечения и достопримечательности|attractions|sights)$/.test(q)) return {vertical:'hub:attractions',query:''};
   return undefined;
 }

@@ -13,6 +13,8 @@ import {SearchDate, SearchSelect, StorefrontQuery} from './StorefrontQuery';
 import {FilterChecks, FilterOptions} from './FilterOptions';
 import {MarketBar, useSortOptions, type BarChip} from './MarketBar';
 import {BrowseContext} from './Discover';
+import {EventsAgendaShowcase} from './EventsAgendaShowcase';
+import {matchOfferingToExperienceShowcase} from '../domain/dailyCollections';
 import {niches} from '../domain/marketHubs';
 import {freshOffer,freshYacht} from './experienceRecheck'
 import {BookingDate} from './RequestFields'
@@ -449,6 +451,14 @@ export default function ExperiencesAndCatalog({
   // Use one pool for results, area choices, and taxonomy. A tree click must never expand the niche.
   const nicheOfferings = scopedOfferings.filter((o) => {
     if (selectedVerticalId === 'all') return true;
+    if (selectedVerticalId === 'events') return o.verticalId === 'shows_events';
+    if (selectedVerticalId === 'restaurants') return o.verticalId === 'restaurants' || o.verticalId === 'food_culture';
+    if (selectedVerticalId === 'wellness_nature') {
+      return ['wellness_nature', 'golf', 'diving', 'nature'].includes(o.verticalId);
+    }
+    if (['hub:family', 'hub:sports', 'hub:attractions'].includes(selectedVerticalId)) {
+      return matchOfferingToExperienceShowcase(o, selectedVerticalId);
+    }
     if (selectedVerticalId !== 'hub:yachts' && selectedVerticalId !== 'hub:tours')
       return o.verticalId === selectedVerticalId;
     const marine = o.verticalId === 'sea_programs';
@@ -480,18 +490,47 @@ export default function ExperiencesAndCatalog({
   const guideChoices=[...new Set(nicheOfferings.flatMap(o=>programs[o.id]?.languages||[]))]
   const fleetNiche = ['all','hub:yachts','sea_programs'].includes(selectedVerticalId);
   const localYachts=fleetNiche?activeFleet(charters,destinationId,'yacht'):[];
+  const eventsAgenda = selectedVerticalId === 'events';
   const restaurantNiche = selectedVerticalId==='restaurants';
-  const agenda=selectedVerticalId==='shows_events';
+  const showsNiche = selectedVerticalId==='shows_events';
+  const familyNiche = selectedVerticalId==='hub:family';
+  const sportsNiche = selectedVerticalId==='hub:sports';
+  const attractionsNiche = selectedVerticalId==='hub:attractions';
+  const wellnessNiche = selectedVerticalId==='wellness_nature';
   const yachting=selectedVerticalId==='hub:yachts';
-  const focused=agenda||yachting||restaurantNiche||toursOnly;
-  const heading=agenda?t('Афиша и билеты','Events & tickets'):restaurantNiche?t('Рестораны','Restaurants'):yachting?t('Яхты и катамараны','Yachts and catamarans'):toursOnly?t('Экскурсии','Tours'):activeVertical?getVerticalTitle(activeVertical):marketLabel(t,'experiences');
+  const focused=eventsAgenda||showsNiche||yachting||restaurantNiche||toursOnly||wellnessNiche||familyNiche||sportsNiche||attractionsNiche;
+  const heading=eventsAgenda
+    ? t('Афиша событий', 'Events')
+    : showsNiche
+      ? t('Шоу и билеты', 'Shows & tickets')
+      : restaurantNiche
+        ? t('Рестораны и гастрономия', 'Restaurants & dining')
+        : yachting
+          ? t('Яхты и катамараны', 'Yachts & catamarans')
+          : toursOnly
+            ? t('Экскурсии', 'Tours')
+            : familyNiche
+              ? t('Семейный досуг', 'Family leisure')
+              : sportsNiche
+                ? t('Спорт и активный отдых', 'Sports & active')
+                : attractionsNiche
+                  ? t('Развлечения и достопримечательности', 'Attractions & sights')
+                  : wellnessNiche
+                    ? t('Спа и велнес', 'Spa & wellness')
+                    : activeVertical
+                      ? getVerticalTitle(activeVertical)
+                      : marketLabel(t,'experiences');
 
-  const searchHint = restaurantNiche ? t('Кухня, ресторан или район','Cuisine, restaurant or district')
+  const searchHint = restaurantNiche ? t('Кухня, ресторан, шеф или район','Cuisine, restaurant, chef or district')
     : selectedVerticalId==='hub:yachts' ? t('Яхта, катамаран или причал','Yacht, catamaran or marina')
     : selectedVerticalId==='hub:tours' ? t('Остров, заповедник или маршрут','Island, sanctuary or route')
     : selectedVerticalId==='shows_events' ? t('Шоу, площадка или район','Show, venue or district')
+    : familyNiche ? t('Парк, аквапарк, прогулка с детьми или район','Park, family outing or district')
+    : sportsNiche ? t('Гольф, дайвинг, серфинг, каяки или район','Golf, diving, surfing, kayaks or district')
+    : attractionsNiche ? t('Достопримечательность, шоу, парк или район','Landmark, show, park or district')
+    : wellnessNiche ? t('Спа, массаж, велнес или район','Spa, massage, wellness or district')
     : activeVertical ? getVerticalTitle(activeVertical)
-    : t('Катамаран, гольф или экскурсия','Catamaran, golf or tour');
+    : t('Афиша, экскурсия, яхта, ресторан, спорт или спа','Events, tours, yachts, dining, sports or spa');
   const fleetPath:Path=[verticalById.has('sea_programs')?verticalBranch(verticalById.get('sea_programs')!):yachtPath[0],yachtPath[1],yachtPath[2]];
   const browse=useBrowse(JSON.stringify(['experiences',destinationId,profile?.userId]),[...nicheOfferings,...localYachts],dateFilter,setDateFilter,today);
   const browseNav = React.useContext(BrowseContext);
@@ -587,15 +626,22 @@ export default function ExperiencesAndCatalog({
     browse.touched, boatOnly, withKids, freeCancel, guideLang, dateFilter, guests, pricingScopeFilter !== 'all', durationFilter !== 'all',
     transferOnly, inHouseOnly, selectedSubcategory !== 'All', searchQuery.trim(),
   ].filter(Boolean).length;
-  // The landing page names the pages of the menu first, then only the categories those pages leave out.
+  // The landing page names the 6 canonical sections of Experiences in exact menu order.
   const sectionChips=():BarChip[]=>{
     const own=browse.chips(paths,roots);
     if(selectedVerticalId!=='all'||!browseNav||browse.trail.length)return own;
-    const pages=([['yachts',t('Яхты','Yachts')],['tours',t('Экскурсии','Tours')],['restaurants',t('Рестораны','Restaurants')],['shows',t('Шоу','Shows')]] as const).flatMap(([slug,title])=>{
+    const pages=([
+      ['events',t('Афиша событий','Events')],
+      ['tours',t('Экскурсии','Tours')],
+      ['yachts',t('Яхты и катамараны','Yachts & catamarans')],
+      ['restaurants',t('Рестораны и гастрономия','Restaurants & dining')],
+      ['shows',t('Шоу и билеты','Shows & tickets')],
+      ['wellness',t('Спа и велнес','Spa & wellness')],
+    ] as const).flatMap(([slug,title])=>{
       const page=niches.find(n=>n[0]==='experiences'&&n[1]===slug);
       return page?[{id:slug,title,active:false,open:()=>browseNav.open(page)}]:[];
     });
-    const covered=['restaurants','sea_programs','islands','diving','nature','shows_events','tours','tours_excursions'];
+    const covered=['events','restaurants','food_culture','sea_programs','islands','diving','nature','golf','wellness_nature','shows_events','tours','tours_excursions'];
     return [{id:'all',title:t('Все','All'),active:true,open:()=>{}},...pages,...own.filter(chip=>chip.id!=='all'&&!covered.includes(chip.id))];
   };
   const sortOptions = useSortOptions();
@@ -980,15 +1026,63 @@ export default function ExperiencesAndCatalog({
                       setBookError(null);
                       setReceiptId('');setBookSuccess(false);
   }
+  const showsNicheEntry = niches.find((n) => n[0] === 'experiences' && n[1] === 'shows');
+  const experienceHubStrip = browseNav ? (
+    <nav
+      aria-label={t('Подразделы впечатлений', 'Experience sections')}
+      className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1"
+    >
+      {niches
+        .filter((n) => n[0] === 'experiences')
+        .map((n) => {
+          const active = selectedVerticalId === n[5];
+          return (
+            <button
+              key={n[1]}
+              type="button"
+              aria-current={active ? 'page' : undefined}
+              onClick={() => browseNav.open(n)}
+              className={`min-h-11 px-3.5 rounded-ctl border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+                active
+                  ? 'border-brand bg-brand text-white'
+                  : 'border-line bg-field text-ink hover:border-ocean hover:text-ocean'
+              }`}
+            >
+              {t(n[2], n[3])}
+            </button>
+          );
+        })}
+    </nav>
+  ) : null;
+
   return (
-    <section className="space-y-4 text-ink" aria-label={t('Экскурсии, развлечения и аренда яхт', 'Curated Experiences and Charters')}>
+    <section className="space-y-4 text-ink" aria-label={marketLabel(t, 'experiences')}>
       {browse.header(destinationName,heading)}
+      {experienceHubStrip}
+      {eventsAgenda ? (
+        <EventsAgendaShowcase
+          destinationId={destinationId}
+          destinationName={destinationName}
+          today={today}
+          catalogShows={nicheOfferings}
+          allOfferings={scopedOfferings}
+          charters={charters}
+          onOpenOffering={chooseExperience}
+          onOpenShows={() => {
+            if (browseNav && showsNicheEntry) browseNav.open(showsNicheEntry);
+            else setSelectedVerticalId('shows_events');
+          }}
+        />
+      ) : (
+      <>
       <StorefrontQuery
         value={searchQuery}
         setValue={setSearchQuery}
         label={t('Поиск впечатлений', 'Search experiences')}
         placeholder={searchHint}
-        fields={<>
+        fields={restaurantNiche || wellnessNiche ? (
+          <SearchDate icon={<Calendar/>} label={t('Выбрать дату', 'Choose date')} empty={t('Любой день','Any day')} min={today} value={dateFilter} change={setDateFilter}/>
+        ) : <>
           <SearchDate icon={<Calendar/>} label={t('Выбрать дату', 'Choose date')} empty={t('Любой день','Any day')} min={today} value={dateFilter} change={setDateFilter}/>
           <SearchSelect icon={<Users/>} label={t('Размер группы', 'Group size')} value={guests} change={n=>{setMinGuests(Number(n));setCapacityFilter('all')}}
             options={[...new Set([0,1,2,3,4,6,8,10,12,15,20,guests])].sort((a,b)=>a-b).map(n=>[n,!n?t('Любая группа','Any group'):n===1?t('1 гость','1 guest'):n<5?t(n+' гостя',n+' guests'):t(n+' гостей',n+' guests')] as const)}/>
@@ -1037,7 +1131,7 @@ export default function ExperiencesAndCatalog({
             className="min-h-11 px-4 py-2.5 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-card text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>{restaurantNiche?t('Добавить ресторан','Add restaurant'):t('Добавить программу / яхту', 'Add Experience / Yacht')}</span>
+            <span>{restaurantNiche?t('Добавить ресторан','Add restaurant'):t('Добавить предложение', 'Add experience')}</span>
           </button>
           )}
       {/* Empty State when filters return 0 results */}
@@ -1067,7 +1161,7 @@ export default function ExperiencesAndCatalog({
           ]}/>}
           <SearchAssistance initialGuests={minGuests} destinationId={destinationId} key={JSON.stringify([destinationId, selectedVerticalId,dateFilter,guests,searchQuery])} type="experience_enquiry" topic={t('Подбор впечатлений','Experience request')+' · '+destinationName}
             initialDate={dateFilter} kind={restaurantNiche?'dining':yachting?'yacht':'tour'}
-            criteria={[activeVertical?getVerticalTitle(activeVertical):restaurantNiche?t('Рестораны','Restaurants'):selectedVerticalId==='hub:yachts'?t('Яхты','Yachts'):'',searchQuery.trim()]}
+            criteria={[activeVertical?getVerticalTitle(activeVertical):restaurantNiche?t('Рестораны и гастрономия','Restaurants & dining'):selectedVerticalId==='hub:yachts'?t('Яхты и катамараны','Yachts & catamarans'):wellnessNiche?t('Спа и велнес','Spa & wellness'):'',searchQuery.trim()]}
             authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>
         </div>
       )}
@@ -1272,6 +1366,8 @@ export default function ExperiencesAndCatalog({
       {!restaurantNiche&&<ConciergeRequestRail type="experience_enquiry" destinationId={destinationId} initialDate={dateFilter} initialGuests={minGuests}
         authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>}
       </div>
+      </>
+      )}
 
       {tableAt&&<React.Suspense fallback={null}><PlaceRequestForm close={()=>askTable(null)} start={{date:dateFilter,guests:guests||2}}
         venue={{id:'catalog:'+tableAt.id,kind:'table',destinationId,name:pickText(lang,tableAt.title,tableAt.titleRu),photo:tableAt.image,note:areaLabel(tableAt.area,t),

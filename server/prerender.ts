@@ -15,7 +15,7 @@ import {emergencyDestination, marketCanonicalHref, marketParams, marketPath, mar
 import { lifeHref, lifePath, planSlug } from '../src/domain/lifeRoute';
 import { chapters, defaultSituations, visibleSituations, type Situation } from '../src/domain/situations';
 import type { Express, Request, Response } from 'express';
-import { marketNames } from '../src/domain/marketCopy';
+import { marketNames, salesName } from '../src/domain/marketCopy';
 import { pageMeta, type MetaTab } from '../src/domain/pageMeta';
 import { PUBLIC_TABS, publicOrigin } from './seo';
 
@@ -97,14 +97,14 @@ export function normalizeRequest(q: PageRequest): { tab: MetaTab; lang: 'ru' | '
 const h1For = (tab: MetaTab, lang: 'ru' | 'en', place = 'Phuket'): string => {
   const ru = lang === 'ru';
   const map: Partial<Record<MetaTab, [string, string]>> = {
-    home: [`${place}: жильё, впечатления и сервисы`, `${place}: stays, experiences and services`],
-    stays: ['Аренда жилья', 'Stays'],
-    experiences: ['Впечатления', 'Experiences'],
-    services: ['Услуги для жизни на острове', 'Services for island life'],
+    home: [`${place}: аренда, впечатления и услуги`, `${place}: rent, experiences and services`],
+    stays: [marketNames.stays.ru, marketNames.stays.en],
+    experiences: [marketNames.experiences.ru, marketNames.experiences.en],
+    services: [marketNames.services.ru, marketNames.services.en],
     situations: [marketNames.situations.ru, marketNames.situations.en],
     sos: ['Экстренная помощь', 'Emergency help'],
     relocation: ['Мой план', 'My plan'],
-    investments: ['Покупка недвижимости', 'Property for sale'],
+    investments: [salesName.ru, salesName.en],
     'become-partner': ['Стать партнёром', 'Become a partner'],
   };
   const [r, e] = map[tab] ?? ['myUNO', 'myUNO'];
@@ -206,23 +206,31 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
   const preload = html.match(/<link rel="preload" as="image" href="(\/assets\/hero_[\w-]+\.webp)"(?: imagesrcset="([^"]*)")?[^>]*>/);
   const home = (!req.tab || req.tab === 'home') && (!req.dest || req.dest === 'phuket');
   if (preload && !home) html = html.replace(preload[0], '');
+  const headerDest = knownLocation ? destination! : !destination ? 'phuket' : undefined;
+  const headerSosHref = headerDest === 'phuket' ? safetyUrl(lang) : headerDest ? `/${headerDest}/sos?lang=${lang}` : '';
+  const headerNavLinks = [
+    { href: `/?tab=stays&amp;lang=${lang}`, label: lang === 'ru' ? 'Аренда' : 'Rent' },
+    { href: `/?tab=investments&amp;lang=${lang}`, label: lang === 'ru' ? 'Покупка' : 'Buy' },
+    { href: `/?tab=experiences&amp;lang=${lang}`, label: lang === 'ru' ? 'Впечатления' : 'Experiences' },
+    { href: `/?tab=services&amp;lang=${lang}`, label: lang === 'ru' ? 'Услуги' : 'Services' },
+    { href: headerDest ? lifeHref(headerDest, lang) : `/?tab=situations&amp;lang=${lang}`, label: lang === 'ru' ? 'Жизнь на острове' : 'Island life' },
+    { href: `/?tab=become-partner&amp;lang=${lang}`, label: lang === 'ru' ? 'Партнёрам' : 'Partners' },
+  ];
+  const launchHeader = `<header class="launch-header"><div class="launch-masthead"><a class="launch-brand" href="/?lang=${lang}"><svg width="28" height="28" viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="20" cy="10.5" r="5.5" fill="var(--color-gold)"/><g stroke="currentColor" stroke-linecap="round"><path d="M5 6v14a15 15 0 0 0 30 0V6" stroke-width="5.5"/><path d="M11.5 22q4.25-3.5 8.5 0t8.5 0" stroke-width="3.2"/></g></svg><span>myUNO</span></a><nav class="launch-nav" aria-label="${lang === 'ru' ? 'Основная навигация' : 'Primary navigation'}">${headerNavLinks.map((item) => `<a href="${item.href}">${escapeHtml(item.label)}</a>`).join('')}</nav><div class="launch-tools">${headerSosHref ? `<a class="launch-sos" href="${headerSosHref}" title="${escapeHtml(safetyCopy(lang, 'title'))}">SOS</a>` : ''}</div></div></header>`;
   const safetyLink=home?`<a href="${safetyUrl(lang)}">${safetyCopy(lang,'title')} · ${safetyCopy(lang,'hint')}</a>`:'';
   const lifestyleLink = home ? `<a href="/lifestyle/phuket?lang=${lang}">Phuket Lifestyle</a>` : '';
   const aboutLink = home ? `<a href="${aboutHref('about', lang)}">${escapeHtml(aboutCopy[lang].links.about)}</a>` : '';
   if (home && preload) {
-    const heading = lang === 'ru' ? 'Жильё и услуги · Пхукет' : 'Homes and services · Phuket';
-    const intro = `<div id="root"><header class="launch-header">myUNO</header>
-      <main class="launch-home">
-        <img src="${preload[1]}"${preload[2] ? ` srcset="${preload[2]}" sizes="100vw"` : ''} fetchpriority="high" alt=""/>
-        <div><h1>${heading}</h1><p>${lang === 'ru' ? 'Найдите квартиру, выберите экскурсию или закажите трансфер.' : 'Rent, buy, explore and get local support.'}</p>
-          <nav>${['stays', 'experiences', 'services', 'investments'].map(key =>
-            `<a href="/?tab=${key}&amp;lang=${lang}">${escapeHtml(h1For(key as MetaTab, lang))}</a>`
-          ).join('')}<a href="${lifeHref('phuket', lang)}">${escapeHtml(h1For('situations', lang))}</a><a href="/phuket/guides" hreflang="ru">${lang === 'ru' ? 'Гиды по Пхукету' : 'Phuket guides · RU'}</a>${safetyLink}${aboutLink}${lifestyleLink}</nav>
-        </div>
-      </main></div>`;
+    const heroTitle = lang === 'ru'
+      ? 'Виллы и жильё на Пхукете с местной командой'
+      : 'Villas and stays in Phuket, backed by a local team';
+    const heroSubtitle = lang === 'ru'
+      ? 'Аренда и покупка жилья, впечатления и бытовые услуги в одном месте.'
+      : 'Rent or buy a home, book island experiences, and get everyday errands handled in one place.';
+    const intro = `<div id="root">${launchHeader}<main class="launch-home"><section class="launch-hero"><img src="${preload[1]}"${preload[2] ? ` srcset="${preload[2]}" sizes="100vw"` : ''} fetchpriority="high" alt=""/><span class="launch-hero-scrim" aria-hidden="true"></span><div class="launch-hero-copy"><h1>${heroTitle}</h1><p>${heroSubtitle}</p></div></section><nav class="launch-links"><a href="/phuket/guides" hreflang="ru">${lang === 'ru' ? 'Гиды по Пхукету' : 'Phuket guides · RU'}</a>${safetyLink}${aboutLink}${lifestyleLink}</nav></main></div>`;
     return html.replace('<div id="root"></div>', () => intro);
   }
-  const block = `<div id="root"><main><h1>${h1}</h1><p>${escapeHtml(description)}</p>${extra ? `<p>${extra}</p>` : ''}${safetyLink}${aboutLink}${lifestyleLink}</main></div>`;
+  const block = `<div id="root">${launchHeader}<main class="launch-page"><h1>${h1}</h1><p>${escapeHtml(description)}</p>${extra ? `<p>${extra}</p>` : ''}${safetyLink}${aboutLink}${lifestyleLink}</main></div>`;
   return html.replace('<div id="root"></div>', () => block);
 }
 

@@ -72,6 +72,7 @@ import {
   type SearchHit,
   type SearchSources,
 } from '../utils/federatedSearch';
+import type { ParsedSearchIntent } from '../domain/searchIntent';
 import {
   matchSosTopics,
   type SosTopicId,
@@ -132,6 +133,8 @@ interface FirstScreenConciergeProps {
   searchSources?: SearchSources;
   onOpenSearchHit?: (hit: SearchHit, criteria: HeroSearchPayload) => void;
   onSeeAllInGroup?: (group: MarketGroup, criteria: HeroSearchPayload) => void;
+  onApplyIntent?: (intent: ParsedSearchIntent) => void;
+  onOpenEvents?: () => void;
   /** Live size of each marketplace, shown on the tabs and in the preview strip. */
   marketStats?: Partial<
     Record<
@@ -183,6 +186,8 @@ export default function FirstScreenConcierge({
   searchSources,
   onOpenSearchHit,
   onSeeAllInGroup,
+  onApplyIntent,
+  onOpenEvents,
   marketStats,
 }: FirstScreenConciergeProps) {
   const { lang, locale, t } = useLanguage();
@@ -510,6 +515,9 @@ export default function FirstScreenConcierge({
         [g]: federated.groups[g],
       } as typeof federated.groups,
       totals: { ...zero, [g]: federated.totals[g] },
+      events: g === 'experiences' ? federated.events : [],
+      places: g === 'experiences' ? federated.places : [],
+      intent: federated.intent,
     };
   }, [federated, ui.group]);
 
@@ -596,8 +604,8 @@ export default function FirstScreenConcierge({
     all: {
       label: t('Что вы ищете?', 'What are you looking for?'),
       placeholder: destId === 'phuket'
-        ? t('Вилла, яхта, трансфер, услуга', 'Villa, yacht, transfer, service')
-        : t('Район, комплекс, яхта, авто или вопрос…', 'Area, project, yacht, car or question…'),
+        ? t('События сегодня, с детьми, ужин в Бангтао, вилла, авто', 'Events today, with kids, dinner in Bangtao, villa, car')
+        : t('События, район, вилла, яхта, авто или вопрос…', 'Events, area, villa, yacht, car or question…'),
       cta: t('Найти', 'Search'),
     },
     rent: {
@@ -614,10 +622,10 @@ export default function FirstScreenConcierge({
       cta: t('Найти объекты', 'Find properties'),
     },
     experiences: {
-      label: t('Экскурсия, остров или яхта', 'Yacht, island or programme'),
+      label: t('Афиша, экскурсия, яхта или ресторан', 'Event, tour, yacht or restaurant'),
       placeholder: t(
-        'Прогулка на яхте, Пхи-Пхи, ресторан…',
-        'Sunset yacht, Phi Phi, restaurant…'
+        'Афиша, прогулка на яхте, Пхи-Пхи, ресторан, спа…',
+        'Events, sunset yacht, Phi Phi, restaurant, spa…'
       ),
       cta: t('Найти впечатления', 'Find experiences'),
     },
@@ -682,14 +690,11 @@ export default function FirstScreenConcierge({
 
   const searchModes = [
     { id: 'all' as const, label: t('Все разделы', 'All categories') },
-    { id: 'rent' as const, label: marketLabel(t,'stays') },
-    { id: 'experiences' as const, label: marketLabel(t,'experiences') },
-    { id: 'services' as const, label: marketLabel(t,'services') },
-    { id: 'buy' as const, label: t('Покупка недвижимости', 'Homes for sale') },
-    {
-      id: 'situations' as const,
-      label: t(marketNames.situations.ru, marketNames.situations.en),
-    },
+    { id: 'rent' as const, label: marketLabel(t, 'stays') },
+    { id: 'buy' as const, label: marketLabel(t, 'investments') },
+    { id: 'experiences' as const, label: marketLabel(t, 'experiences') },
+    { id: 'services' as const, label: marketLabel(t, 'services') },
+    { id: 'situations' as const, label: marketLabel(t, 'situations') },
   ];
 
   const deckTabs: Array<{
@@ -704,22 +709,22 @@ export default function FirstScreenConcierge({
     },
     {
       id: 'rent',
-      title: t('Аренда', 'Rent'),
+      title: marketLabel(t, 'stays'),
       Icon: House,
     },
     {
       id: 'buy',
-      title: t('Покупка', 'Buy'),
+      title: marketLabel(t, 'investments'),
       Icon: Building2,
     },
     {
       id: 'experiences',
-      title: marketLabel(t,'experiences'),
+      title: marketLabel(t, 'experiences'),
       Icon: Ship,
     },
     {
       id: 'services',
-      title: marketLabel(t,'services'),
+      title: marketLabel(t, 'services'),
       Icon: Car,
     },
     {
@@ -1765,11 +1770,17 @@ export default function FirstScreenConcierge({
               !correction &&
               !cards.length &&
               !matchedSosTopics.length) ||
-              Object.values(scoped.totals).some((n) => Number(n) > 0)) && (
+              Object.values(scoped.totals).some((n) => Number(n) > 0) ||
+              Boolean(scoped.events?.length || scoped.places?.length || scoped.intent?.confident)) && (
               <FederatedResults
                 query={query}
                 groups={scoped.groups}
                 totals={scoped.totals}
+                events={scoped.events}
+                places={scoped.places}
+                intent={scoped.intent}
+                onApplyIntent={onApplyIntent}
+                onOpenEvents={onOpenEvents}
                 onOpenHit={(hit) =>
                   validFor(hit.group) &&
                   onOpenSearchHit?.(hit, hitCriteria(criteria(), hit))

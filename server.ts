@@ -2,6 +2,7 @@ import {registerLifestyleMedia} from './server/lifestyleMedia';
 import {registerLifestyleIssues} from './server/lifestyleIssues';
 import {registerLifestylePages,listPublishedLifestyle,lifestyleSitemapEntries} from './server/lifestyleSeo';
 import {registerLifestyleCms} from './server/lifestyleCms';
+import {registerLifestyleEditorialOps} from './server/lifestyleEditorialOps';
 import {estimateTransfer,loadTransferTerms} from './server/airportTransfer'
 import {changeExperienceProposal} from './server/experienceProposal'
 import {registerLayantara} from './server/layantara'
@@ -128,6 +129,7 @@ app.use(['/api/payments', '/api/ledger'], async (req, res, next) => {
 registerLedgerRoutes(app);
 registerLifestyleCms(app);
 registerLifestyleIssues(app);
+registerLifestyleEditorialOps(app);
 registerKyc(app);
 app.post('/api/crm/link-contact',async(req,res)=>{
   const database=ledgerDb();
@@ -150,7 +152,7 @@ app.get('/api/admin/readiness',async(req,res)=>{
   res.json({
     'Платёжный реестр':await paymentBackendReady(),
     'Stripe':Boolean(stripeConfig()),
-    'Карты':Boolean(process.env.GOOGLE_MAPS_API_KEY?.trim()),
+    'Карты':Boolean((process.env.GOOGLE_MAPS_API_KEY || process.env.VITE_GOOGLE_MAPS_API_KEY || '').trim()),
     'Уведомления в Telegram':telegramReady(),
     'Уведомления на почту':emailReady(),
     'Аккаунт владельца платформы':Boolean(await ownerUid()),
@@ -405,7 +407,7 @@ app.get('/api/public-config', async (req, res) => {
     loadBankWire(ledgerDb()),
   ]);
   res.set('Cache-Control', 'no-store');
-  res.json({ mapsApiKey: process.env.GOOGLE_MAPS_API_KEY || '', paymentRails: {
+  res.json({ mapsApiKey: (process.env.GOOGLE_MAPS_API_KEY || process.env.VITE_GOOGLE_MAPS_API_KEY || '').trim(), paymentRails: {
     ...publicPaymentRails(liveRate),
     managerInvoice: ready,
     directSupplier: ready && Boolean(commissionDays()),
