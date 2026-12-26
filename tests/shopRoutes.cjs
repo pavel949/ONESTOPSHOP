@@ -2,7 +2,7 @@ const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
 const base=process.env.E2E_BASE_URL||'http://localhost:5283'
 assert(['localhost','127.0.0.1'].includes(new URL(base).hostname))
-const headings={flowers:'Цветы и подарки','car-rental':'Аренда транспорта',yachts:'Яхты и катамараны',tours:'Экскурсии',shows:'Шоу и билеты',restaurants:'Рестораны и гастрономия',events:'Афиша событий',wellness:'Спа, велнес и отдых'}
+const headings={flowers:'Цветы и подарки','car-rental':'Аренда транспорта',yachts:'Яхты и катамараны',tours:'Экскурсии',shows:'Шоу и билеты',restaurants:'Рестораны и гастрономия',events:'Афиша событий',wellness:'Спа и велнес'}
 ;(async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1']})
  try{
