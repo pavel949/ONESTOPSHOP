@@ -191,3 +191,17 @@ test('only relevant itinerary facts reach the live category, with actual Stay fi
   assert.equal(link('stays').has('arrival'),false)
   assert.equal(link('yachts').has('party'),false)
 })
+
+test('event calendar excludes evergreen guides, combines date, family, free, area and category',()=>{
+  const a=storyItem({...story,kind:'event',event:{startsAt:'2026-12-19T09:00:00+07:00',endsAt:'2026-12-19T10:00:00+07:00'},
+    tags:['event:family','free'],audience:['family'],topic:'events'});
+  const filters=new URLSearchParams({when:'today',eventDate:'2026-12-19',family:'1',free:'1',eventCategory:'event:family',area:'Банг Тао'});
+  assert.ok(matchItem(a,'events',filters,'2026-12-18','phuket'),'explicit date overrides quick date');
+  assert.equal(matchItem(storyItem(story),'events',filters,'2026-12-18','phuket'),false);
+  for(const [key,value] of [['eventDate','2026-12-20'],['eventCategory','event:sport'],['area','Rawai'],['indoor','1'],['free','0'],['eventDate','2026-02-30']]){
+    const p=new URLSearchParams(filters);p.set(key,value);
+    assert.equal(matchItem(a,'events',p,'2026-12-18','phuket'),false,key);
+  }
+  assert.equal(matchItem({...a,article:{...a.article!,eventPast:true}},'events',filters,'2026-12-18','phuket'),false);
+  assert.deepEqual(Object.fromEntries(editionFilters(filters)),Object.fromEntries(filters));
+});

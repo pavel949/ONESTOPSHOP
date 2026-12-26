@@ -73,8 +73,10 @@ function validContent(value: unknown, draft:boolean): value is LifestyleContent 
   if (!draft && c.kind==='video' && !c.media.some(m=>m.kind==='video')) return false;
   if (!draft && c.kind==='review' && !required(c.visitEvidence,3000)) return false;
   if (c.event!==undefined) {
-    if (!row(c.event) || !only(c.event,['startsAt','endsAt'])) return false;
-    const {startsAt,endsAt} = c.event;
+    if (!row(c.event) || !only(c.event,['startsAt','endsAt','coordinates'])) return false;
+    const {startsAt,endsAt,coordinates} = c.event;
+    if (coordinates!==undefined && (!row(coordinates)||!only(coordinates,['lat','lng'])||
+      !Number.isFinite(coordinates.lat)||!Number.isFinite(coordinates.lng)||Math.abs(coordinates.lat)>90||Math.abs(coordinates.lng)>180)) return false;
     const validDate = (time:unknown) => day(time) || instant(time) || (draft && time==='');
     if (!validDate(startsAt) || !validDate(endsAt)) return false;
     if (!draft && (day(startsAt) !== day(endsAt) || Date.parse(endsAt)<Date.parse(startsAt))) return false;
