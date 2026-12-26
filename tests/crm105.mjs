@@ -124,7 +124,7 @@ try {
     await click('Сохранить');
     await p.getByText('Сделки · 2', { exact: true }).waitFor();
     await p.screenshot({ path: '/tmp/deals108.png' });
-    await click('Обзор');
+    await consoleMenu(p).selectOption('overview');
     const summary = p.getByRole('region', { name: 'Сводка CRM' });
     await summary.getByRole('button', { name: /Без следующего шага.*1/ }).waitFor();
     // The overview lists work to do: no total and no empty filters. The total is checked in the section above.

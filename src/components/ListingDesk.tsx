@@ -1,11 +1,15 @@
 import {useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode} from 'react'
-import {CalendarDays, Copy, EllipsisVertical, ExternalLink, Eye, EyeOff, Image as ImageIcon, Link2, Pencil, Plus, RotateCcw, Trash2, UtensilsCrossed, X} from 'lucide-react'
+import {CalendarDays, ChevronRight, Copy, ExternalLink, Eye, EyeOff, Image as ImageIcon, Link2, Pencil, Plus, RotateCcw, Trash2, UtensilsCrossed, X} from 'lucide-react'
 import {db} from '../firebase'
 import {useCurrency} from '../currency'
 import {useLanguage} from '../i18n'
-import {filterListings, listingKey, listingLink, type DeskRow, type ListingGap, type ListingGroup, type ListingRow, type ListingState} from '../domain/listingDesk'
+import {deskGaps, filterListings, listingKey, listingLink, type DeskRow, type ListingFilter, type ListingGap, type ListingRequest, type ListingGroup, type ListingRow, type ListingState} from '../domain/listingDesk'
 import {areaLabel} from '../domain/areaNames'
 import {siteListings, type SiteRow} from '../domain/siteListings'
+import {isPriced, stayPrice, type Stock} from '../domain/managedStock'
+import {destinationDay} from '../domain/destinationClock'
+import {stockApi} from './StockEditor'
+import {WorkMode} from './BusinessDesk'
 import {CatalogState} from '../domain/catalogState'
 import type {OfferEdit} from '../domain/offerEdits'
 import type {PropertyComplex} from '../types'
@@ -14,7 +18,7 @@ import {materializeSiteCards} from '../services/materializeSiteCards'
 import {siteCardRecord} from '../domain/siteCards'
 import {useProjects} from './ProjectDirectory'
 import SiteCardEditor from './SiteCardEditor'
-import {thb} from '../domain/thb'
+import {baht, thb} from '../domain/thb'
 import HotelCardEditor from './HotelCardEditor'
 import {resortId} from '../domain/resortSearch'
 import {isHotel} from '../domain/hotelCard'
@@ -22,16 +26,18 @@ import {copyListing, editFields, editListing, listingTrash, restoreListing, setL
 import {askConfirm} from './ConfirmDialog'
 
 export type AddOption = {label: string; hint: string; run: () => void}
-const page = 30
+const page = 50
 const chip = 'min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold '
 
-export default function ListingDesk({build, refresh, notify, supplier, editHome, calendar, add, destination, projects, uid}: {
+export default function ListingDesk({build, refresh, notify, supplier, requests, editHome, calendar, add, destination, projects, uid}: {
   /** Rows depend on the removed set, which only this desk loads. */
   key?: string
   build: (trash: ReadonlySet<string>) => ListingRow[]
   refresh: () => Promise<void>
   notify: (text: string, kind?: 'error' | 'success') => void
-  supplier: (row: ListingRow) => string
+  /** Nothing when no supplier account stands behind the listing. */
+  supplier: (row: ListingRow) => string | undefined
+  requests: (row: DeskRow) => (ListingRequest & {go: () => void})[]
   editHome: (id: string) => void
   calendar: (row: DeskRow) => void
   add: AddOption[]
@@ -51,11 +57,11 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
   const [trashDown, setTrashDown] = useState(false)
   const [text, setText] = useState('')
   const [group, setGroup] = useState<ListingGroup | ''>('')
-  const [state, setState] = useState<ListingState | ''>('')
+  const [state, setState] = useState<ListingFilter['state']>('')
   const [limit, setLimit] = useState(page)
   const [busy, setBusy] = useState('')
-  const [picked, pick] = useState<ListingRow>()
-  const [siteRow, pickSite] = useState<SiteRow>()
+  const [pickedKey, pick] = useState('')
+  const [stock, setStock] = useState<Stock>()
   const [editing, edit] = useState<ListingRow>()
   const [hotel, openHotel] = useState<{id: string, title: string, amenities: string[]}>()
   const hotelEditor = useRef<HTMLDialogElement>(null)
@@ -76,13 +82,18 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
   useEffect(() => { void loadTrash(); void loadEdits() }, [loadTrash, loadEdits])
   useEffect(() => { if (card) cardEditor.current?.showModal() }, [card])
   useEffect(() => { if (hotel) hotelEditor.current?.showModal() }, [hotel])
-  useEffect(() => { if (picked || siteRow) menu.current?.showModal() }, [picked, siteRow])
+  useEffect(() => { if (pickedKey) menu.current?.showModal() }, [pickedKey])
+  // Prices and busy dates of managed apartments. Without them the list simply does not judge these fields.
+  useEffect(() => { if (destination === 'phuket') stockApi().then(d => setStock(d.stock), () => {}) }, [destination])
   useEffect(() => { if (editing) editor.current?.showModal() }, [editing])
   useEffect(() => setLimit(page), [text, group, state])
 
   const stored = useMemo(() => build(trash), [build, trash])
   const site = useMemo(() => siteListings(destination, showcase, edits), [destination, showcase, edits])
-  const rows = useMemo<DeskRow[]>(() => [...stored, ...site], [stored, site])
+  const today = destinationDay(destination)
+  const rows = useMemo<DeskRow[]>(() => [...stored, ...site].map(row => ({...row, gaps: deskGaps(row, {supplier: row.collection === 'site' ? undefined : supplier(row), stock, today})})),
+    [stored, site, stock, today, supplier])
+  const picked = rows.find(row => row.key === pickedKey)
   const editableIds = useMemo(() => [...new Set(site.flatMap(row => [row.editId, row.saleId].filter((id): id is string => !!id)))], [site])
   const missingIds = editableIds.filter(id => !Object.prototype.hasOwnProperty.call(edits, id) && !!siteCardRecord(id))
   const unsupportedIds = editableIds.filter(id => !Object.prototype.hasOwnProperty.call(edits, id) && !siteCardRecord(id))
@@ -111,18 +122,24 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
         'Not all records were confirmed. Check the count and retry: existing records are never overwritten.'), 'error')
     } finally {setBusy('')}
   }
-  const source = (row: DeskRow) => row.collection === 'site' ? 'myUNO' : supplier(row)
-  const matching = filterListings(rows, {text, group, state: ''}, source)
+  const source = (row: DeskRow) => row.collection === 'site' ? 'myUNO' : supplier(row) ?? ''
   const shown = filterListings(rows, {text, group, state}, source)
   const name = (row: DeskRow) => lang === 'ru' && row.titleRu || row.title
-  const groups: [ListingGroup | '', string][] = [['', t('Все', 'All')], ['rent', t('Аренда', 'Rent')], ['sale', t('Продажа', 'Sale')], ['services', t('Услуги', 'Services')], ['experiences', t('Впечатления', 'Experiences')]]
+  const groups: [ListingGroup | '', string][] = [['', t('Все разделы', 'All sections')], ['rent', t('Аренда', 'Rent')], ['sale', t('Продажа', 'Sale')], ['services', t('Услуги', 'Services')], ['experiences', t('Впечатления', 'Experiences')]]
+  const views: [ListingFilter['state'], string][] = [['', t('Всё', 'All')], ['gaps', t('Не хватает данных', 'Missing data')], ['review', t('На проверке', 'In review')], ['off', t('Снято', 'Withdrawn')], ['trash', t('Корзина', 'Bin')]]
   const stateName: Record<ListingState, string> = {live: t('На витрине', 'On sale'), review: t('На проверке', 'In review'), off: t('Снято', 'Withdrawn'), trash: t('Корзина', 'Bin')}
   const tone: Record<ListingState, string> = {live: 'bg-confirmed/10 text-confirmed', review: 'bg-ochre-50 text-ochre', off: 'bg-mist text-muted', trash: 'bg-mist text-muted'}
-  const gapName: Record<ListingGap, string> = {photo: t('Нет фото', 'No photo'), russian: t('Нет русского названия', 'No Russian title'), price: t('Нет цены', 'No price')}
+  const gapName: Record<ListingGap, string> = {photo: t('Нет фото', 'No photo'), russian: t('Нет русского названия', 'No Russian title'), price: t('Нет цены', 'No price'),
+    agreement: t('Нет договора', 'No agreement'), calendar: t('Нет календаря', 'No calendar')}
   const unit = {night: '/' + t('ночь', 'night'), month: '/' + t('мес', 'mo'), day: '/' + t('день', 'day'), sale: '', service: ''}
-  const price = (row: DeskRow) => row.collection === 'site'
-    ? row.priceThb === null ? row.directory ? t('Комплекс в справочнике', 'Project in the directory') : t('Цена по запросу', 'Price on request') : (row.priceUnit ? t('от', 'from') + ' ' : '') + thb(row.priceThb) + (row.priceUnit ? unit[row.priceUnit] : '')
-    : row.prices.slice(0, 2).map(([amount, u]) => formatPrice(amount) + unit[u]).join(' · ')
+  const rent = (row: DeskRow) => {
+    if (row.collection !== 'site' || !row.unit || !stock) return ''
+    const p = stayPrice(stock, row.id, today)
+    return isPriced(p) && 'satang' in p ? baht(p.satang) + (p.kind === 'night' ? unit.night : unit.month) : ''
+  }
+  const price = (row: DeskRow) => row.collection !== 'site' ? row.prices.slice(0, 2).map(([amount, u]) => formatPrice(amount) + unit[u]).join(' · ')
+    : row.priceThb === null ? rent(row) || (row.directory ? t('Комплекс в справочнике', 'Project in the directory') : t('Цена по запросу', 'Price on request'))
+    : [rent(row), (row.priceUnit ? t('от', 'from') + ' ' : '') + thb(row.priceThb) + (row.priceUnit ? unit.night : '')].filter(Boolean).join(' · ')
   const close = () => menu.current?.close()
 
   function explain(error: unknown) {
@@ -177,6 +194,12 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
       else { await navigator.clipboard.writeText(url); notify(t('Ссылка скопирована.', 'Link copied.'), 'success') }
     } catch (error) { if ((error as Error)?.name !== 'AbortError') notify(t('Скопируйте ссылку вручную:', 'Copy the link by hand:') + ' ' + url) }
   }
+  const photo = (row: DeskRow, size: string) => row.image ? <img src={row.image} alt="" loading="lazy" className={size + ' shrink-0 rounded-ctl bg-mist object-cover'}/>
+    : <span className={size + ' grid shrink-0 place-items-center rounded-ctl bg-mist text-muted'}><ImageIcon className="size-6" aria-hidden/></span>
+  const badges = (row: DeskRow) => <>
+    <span className={'rounded-full px-2.5 py-0.5 text-xs font-semibold ' + tone[row.state]}>{stateName[row.state]}</span>
+    {row.gaps.map(gap => <span key={gap} className="rounded-full bg-ochre-50 px-2.5 py-0.5 text-xs font-medium text-ochre">{gapName[gap]}</span>)}
+  </>
   const action = 'flex min-h-12 w-full items-center gap-3 rounded-ctl px-3 text-left text-base disabled:opacity-50'
   const sheet = 'm-0 mt-auto w-full max-w-none max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-sheet bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-ink backdrop:bg-ink/45 sm:m-auto sm:max-w-md sm:rounded-sheet'
   const head = (label: string, shut: () => void) => <div className="mb-2 flex items-start gap-2">
@@ -190,15 +213,15 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
         className="min-h-11 min-w-0 flex-1 rounded-ctl border border-line bg-white px-3 text-base"/>
       <button type="button" onClick={() => adder.current?.showModal()} aria-haspopup="dialog" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-ctl bg-brand px-4 font-semibold text-white"><Plus className="size-5" aria-hidden/>{t('Добавить', 'Add')}</button>
     </div>
-    <div role="group" aria-label={t('Вид объявления', 'Listing type')} className="-mx-1 flex gap-2 overflow-x-auto px-1 [scrollbar-width:none]">
-      {groups.map(([id, label]) => <button key={id} type="button" aria-pressed={group === id} onClick={() => setGroup(id)} className={chip + (group === id ? 'border-brand bg-brand text-white' : 'border-line text-ink')}>{label}</button>)}
-    </div>
-    <div role="group" aria-label={t('Статус', 'Status')} className="grid grid-cols-2 gap-2 sm:flex">
-      {(['live', 'review', 'off', 'trash'] as const).map(id => {
-        const count = id === 'trash' ? filterListings(rows, {text, group, state: 'trash'}, source).length : matching.filter(r => r.state === id).length
-        return <button key={id} type="button" aria-pressed={state === id} onClick={() => setState(state === id ? '' : id)}
-          className={'min-h-11 rounded-ctl border px-3 text-sm font-medium ' + (state === id ? 'border-brand bg-brand-50 text-brand' : 'border-line text-ink')}>{stateName[id]} · <span className="tabular-nums">{count}</span></button>
-      })}
+    <div role="group" aria-label={t('Показать', 'Show')} className="flex flex-wrap gap-2">
+      {views.map(([id, label]) => ({id, label, count: filterListings(rows, {text, group, state: id}, source).length}))
+        // Empty side views only take room.
+        .filter(v => v.count || v.id === state || !['off', 'trash'].includes(v.id)).map(({id, label, count}) => <button key={id} type="button" aria-pressed={state === id} onClick={() => setState(id)}
+        className={chip + (state === id ? 'border-brand bg-brand text-white' : 'border-line text-ink')}>{label} · <span className="tabular-nums">{count}</span></button>)}
+      <select aria-label={t('Раздел', 'Section')} value={group} onChange={e => setGroup(e.target.value as ListingGroup | '')}
+        className={chip + 'max-w-full bg-white ' + (group ? 'border-brand text-brand' : 'border-line text-ink')}>
+        {groups.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+      </select>
     </div>
     {trashDown && <p role="alert" className="rounded-ctl bg-ochre-50 p-3 text-sm">{t('Корзина не загрузилась: удалённые объявления показаны среди снятых.', 'The bin did not load: removed listings appear among withdrawn ones.')}{' '}
       <button type="button" className="min-h-11 font-semibold text-brand underline" onClick={() => void loadTrash()}>{t('Повторить', 'Retry')}</button></p>}
@@ -206,8 +229,29 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
       <button type="button" className="min-h-11 font-semibold text-brand underline" onClick={() => void loadEdits()}>{t('Повторить', 'Retry')}</button></p>}
     {catalog === 'error' ? <p role="alert" className="rounded-ctl bg-ochre-50 p-3 text-sm">{t('База объявлений не загрузилась. Это не значит, что она пуста.', 'The listing database did not load. That does not mean it is empty.')}{' '}
         <button type="button" className="min-h-11 font-semibold text-brand underline" onClick={() => void refresh().catch(() => {})}>{t('Повторить', 'Retry')}</button></p>
-      : <p role="status" data-listing-sources className="text-sm text-muted">{catalog === 'loading' ? t('Загружаем базу объявлений…', 'Loading the listing database…') : <>
-          {t('Из базы', 'From the database')}: <b className="tabular-nums text-ink">{stored.filter(r => r.state !== 'trash').length}</b> · {t('Карточки сайта', 'Site cards')}: <b className="tabular-nums text-ink">{site.length}</b></>}</p>}
+      : catalog === 'loading' && <p role="status" className="text-sm text-muted">{t('Загружаем базу объявлений…', 'Loading the listing database…')}</p>}
+    {!shown.length && catalog !== 'loading' && <p role="status" className="rounded-card border border-dashed border-line p-6 text-center text-muted">{rows.length ? t('Ничего не найдено. Измените запрос или фильтр.', 'Nothing found. Change the search or filter.') : catalog === 'error' ? t('Список появится, когда база ответит.', 'The list will appear once the database responds.') : t('Объявлений пока нет. Нажмите «Добавить».', 'No listings yet. Choose Add.')}</p>}
+    <ul className="divide-y divide-line-soft rounded-card border border-line">
+      {shown.slice(0, limit).map(row => <li key={row.key} data-record={row.id} data-state={row.state} aria-busy={busy === row.key} className={busy === row.key ? 'opacity-60' : ''}>
+        <button type="button" disabled={!!busy} onClick={() => pick(row.key)} aria-haspopup="dialog" className="flex w-full items-start gap-3 p-3 text-left hover:bg-mist">
+          {photo(row, 'size-16')}
+          <span className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-4">
+            <span className="block min-w-0">
+              <span className="block break-words font-semibold text-ink">{name(row)}</span>
+              <span className="block break-words text-sm text-muted">{[areaLabel(row.area, t), row.groups.map(g => groups.find(([id]) => id === g)![1]).join(', '), source(row)].filter(Boolean).join(' · ')}</span>
+            </span>
+            <span className="block break-words font-semibold tabular-nums">{price(row)}</span>
+            <span className="mt-1 flex flex-wrap gap-1.5 lg:mt-0 lg:justify-end">{badges(row)}</span>
+          </span>
+          <ChevronRight className="mt-6 size-4 shrink-0 text-muted" aria-hidden/>
+        </button>
+      </li>)}
+    </ul>
+    {shown.length > 0 && <p role="status" className="text-center text-sm tabular-nums text-muted">{t('Показано', 'Showing')} {Math.min(limit, shown.length)} {t('из', 'of')} {shown.length}</p>}
+    {shown.length > limit && <button type="button" onClick={() => setLimit(limit + page)} className="min-h-11 w-full rounded-ctl border border-line font-semibold text-brand">{t('Показать ещё', 'Show more')}</button>}
+
+    {catalog !== 'loading' && catalog !== 'error' && <p data-listing-sources className="text-sm text-muted">
+      {t('Из базы', 'From the database')}: <b className="tabular-nums text-ink">{stored.filter(r => r.state !== 'trash').length}</b> · {t('Карточки сайта', 'Site cards')}: <b className="tabular-nums text-ink">{site.length}</b></p>}
     {destination === 'phuket' && editsReady && !editsDown && editableIds.length > 0 &&
       <div className="rounded-card border border-line p-3 flex flex-wrap items-center gap-3">
         <p className="flex-1 text-sm text-muted">
@@ -219,41 +263,28 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
           {busy === 'site-records' ? t('Сохраняем…', 'Saving…') : t('Создать записи существующих карточек', 'Create existing card records')} · {missingIds.length}
         </button>}
       </div>}
-    {!shown.length && catalog !== 'loading' && <p role="status" className="rounded-card border border-dashed border-line p-6 text-center text-muted">{rows.length ? t('Ничего не найдено. Измените запрос или фильтр.', 'Nothing found. Change the search or filter.') : catalog === 'error' ? t('Список появится, когда база ответит.', 'The list will appear once the database responds.') : t('Объявлений пока нет. Нажмите «Добавить».', 'No listings yet. Choose Add.')}</p>}
-    <ul className="divide-y divide-line-soft rounded-card border border-line">
-      {shown.slice(0, limit).map(row => <li key={row.key} data-record={row.id} data-state={row.state} aria-busy={busy === row.key} className={'flex items-start gap-3 p-3 ' + (busy === row.key ? 'opacity-60' : '')}>
-        <button type="button" disabled={!!busy || row.state === 'trash'} onClick={() => row.collection === 'site' ? siteActions(row)[0][1]() : open(row)} className="flex min-w-0 flex-1 items-start gap-3 text-left">
-          {row.image ? <img src={row.image} alt="" loading="lazy" className="size-16 shrink-0 rounded-ctl bg-mist object-cover sm:size-20"/>
-            : <span className="grid size-16 shrink-0 place-items-center rounded-ctl bg-mist text-muted sm:size-20"><ImageIcon className="size-6" aria-hidden/></span>}
-          <span className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] lg:items-center lg:gap-4">
-            <span className="block min-w-0">
-              <span className="block break-words font-semibold text-ink">{name(row)}</span>
-              <span className="block break-words text-sm text-muted">{[areaLabel(row.area, t), source(row)].filter(Boolean).join(' · ')}</span>
-            </span>
-            <span className="block break-words font-semibold tabular-nums">{price(row)}</span>
-            <span className="mt-1 flex flex-wrap gap-1.5 lg:mt-0 lg:justify-end">
-              <span className={'rounded-full px-2.5 py-0.5 text-xs font-semibold ' + tone[row.state]}>{stateName[row.state]}</span>
-              {row.collection === 'site' && <span className="rounded-full bg-mist px-2.5 py-0.5 text-xs font-medium text-muted">{editsReady && !editsDown && [row.editId, row.saleId].some(id => id && Object.prototype.hasOwnProperty.call(edits, id)) ? t('Карточка из базы', 'Stored site card') : t('Карточка сайта', 'Site card')}</span>}
-              {row.gaps.map(gap => <span key={gap} className="rounded-full bg-ochre-50 px-2.5 py-0.5 text-xs font-medium text-ochre">{gapName[gap]}</span>)}
-            </span>
-          </span>
-        </button>
-        {row.collection === 'site' ? <button type="button" onClick={() => pickSite(row)} aria-haspopup="dialog" aria-label={t('Действия', 'Actions') + ': ' + name(row)} className="grid size-11 shrink-0 place-items-center rounded-ctl text-muted hover:bg-mist"><EllipsisVertical className="size-5" aria-hidden/></button>
-        : <button type="button" disabled={!!busy} onClick={() => pick(row)} aria-haspopup="dialog" aria-label={t('Действия', 'Actions') + ': ' + name(row)} className="grid size-11 shrink-0 place-items-center rounded-ctl text-muted hover:bg-mist"><EllipsisVertical className="size-5" aria-hidden/></button>}
-      </li>)}
-    </ul>
-    {shown.length > limit && <button type="button" onClick={() => setLimit(limit + page)} className="min-h-11 w-full rounded-ctl border border-line font-semibold text-brand">{t('Показать ещё', 'Show more')} · {shown.length - limit}</button>}
 
-    <dialog ref={menu} onClose={() => { pick(undefined); pickSite(undefined) }} onClick={e => { if (e.target === e.currentTarget) close() }} aria-label={t('Действия с объявлением', 'Listing actions')} className={sheet}>
-      {siteRow && <>
-        {head(name(siteRow), close)}
-        {siteActions(siteRow).map(([label, run]) => <button key={label} type="button" className={action} onClick={() => { close(); run() }}><Pencil className="size-5 text-brand" aria-hidden/>{label}</button>)}
-        <button type="button" className={action} onClick={() => { close(); guestPage(siteRow) }}><ExternalLink className="size-5 text-brand" aria-hidden/>{t('Открыть на сайте', 'Open on the site')}</button>
-        {siteRow.state === 'live' && <button type="button" className={action} onClick={() => void share(siteRow)}><Link2 className="size-5 text-brand" aria-hidden/>{t('Отправить ссылку гостю', 'Send a link to a guest')}</button>}
-      </>}
+    <dialog ref={menu} onClose={() => pick('')} onClick={e => { if (e.target === e.currentTarget) close() }} aria-label={t('Объект', 'Listing')} data-listing-window className={sheet + ' sm:!max-w-2xl'}>
       {picked && <>
         {head(name(picked), close)}
-        {picked.state === 'trash' ? <button type="button" className={action} onClick={() => { close(); void act(picked, () => restoreListing(picked), t('Объявление возвращено в «Снято».', 'The listing is back among withdrawn ones.'), true) }}><RotateCcw className="size-5 text-brand" aria-hidden/>{t('Вернуть из корзины', 'Restore from the bin')}</button> : <>
+        <div className="flex items-start gap-3">
+          {photo(picked, 'size-24 sm:size-32')}
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <p className="break-words font-semibold tabular-nums">{price(picked)}</p>
+            <p className="break-words text-sm text-muted">{[areaLabel(picked.area, t), 'doc' in picked && 'propertyCode' in picked.doc ? picked.doc.propertyCode : ''].filter(Boolean).join(' · ')}</p>
+            <p className="break-words text-sm text-muted">{t('Поставщик', 'Supplier')}: {source(picked) || t('без договора', 'no agreement')}</p>
+            <p className="flex flex-wrap gap-1.5">{badges(picked)}</p>
+          </div>
+        </div>
+        <Requests rows={requests(picked)} close={close}/>
+        {picked.collection !== 'site' && ['stays', 'properties', 'charters', 'investmentProperties'].includes(picked.collection) &&
+          <div className="border-t border-line-soft py-3"><WorkMode key={picked.key} source={picked.collection} id={picked.id} title={name(picked)} destination={destination} uid={uid}/></div>}
+        <div className="border-t border-line-soft pt-2">
+        {picked.collection === 'site' ? <>
+          {siteActions(picked).map(([label, run]) => <button key={label} type="button" className={action} onClick={() => { close(); run() }}><Pencil className="size-5 text-brand" aria-hidden/>{label}</button>)}
+          <button type="button" className={action} onClick={() => { close(); guestPage(picked) }}><ExternalLink className="size-5 text-brand" aria-hidden/>{t('Открыть на сайте', 'Open on the site')}</button>
+          {picked.state === 'live' && <button type="button" className={action} onClick={() => void share(picked)}><Link2 className="size-5 text-brand" aria-hidden/>{t('Отправить ссылку гостю', 'Send a link to a guest')}</button>}
+        </> : picked.state === 'trash' ? <button type="button" className={action} onClick={() => { close(); void act(picked, () => restoreListing(picked), t('Объявление возвращено в «Снято».', 'The listing is back among withdrawn ones.'), true) }}><RotateCcw className="size-5 text-brand" aria-hidden/>{t('Вернуть из корзины', 'Restore from the bin')}</button> : <>
           <button type="button" className={action} onClick={() => { close(); open(picked) }}><Pencil className="size-5 text-brand" aria-hidden/>{t('Изменить', 'Edit')}</button>
           {picked.collection === 'properties' && isHotel(picked.doc as PropertyComplex) && <button type="button" className={action} onClick={() => { const home = picked.doc as PropertyComplex; close(); openHotel({id: picked.id, title: name(picked), amenities: home.amenities ?? []}) }}><UtensilsCrossed className="size-5 text-brand" aria-hidden/>{placesLabel}</button>}
           {(picked.groups.some(g => g !== 'sale')) && <button type="button" className={action} onClick={() => { close(); calendar(picked) }}><CalendarDays className="size-5 text-brand" aria-hidden/>{t('Цены и свободные даты', 'Prices and availability')}</button>}
@@ -263,6 +294,7 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
           {picked.state !== 'off' && <button type="button" className={action} onClick={() => void publish(picked, false)}><EyeOff className="size-5 text-brand" aria-hidden/>{picked.state === 'review' ? t('Отклонить', 'Decline') : t('Снять с витрины', 'Withdraw')}</button>}
           <button type="button" className={action + ' text-danger'} onClick={() => void remove(picked)}><Trash2 className="size-5" aria-hidden/>{t('Удалить', 'Remove')}</button>
         </>}
+        </div>
       </>}
     </dialog>
 
@@ -345,4 +377,21 @@ function Editor({row, explain, head, shut, saved}: {
     {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
     <button type="submit" disabled={busy} className="mt-4 min-h-12 w-full rounded-ctl bg-brand font-semibold text-white disabled:opacity-50">{busy ? t('Сохраняем…', 'Saving…') : t('Сохранить', 'Save')}</button>
   </form>
+}
+
+/** Guests' requests about the open listing: the three that need an answer first, the rest on demand. */
+function Requests({rows, close}: {rows: (ListingRequest & {go: () => void})[], close: () => void}) {
+  const {t} = useLanguage()
+  const [all, showAll] = useState(false)
+  const kind = {enquiry: t('Вопрос', 'Question'), booking: t('Бронь', 'Booking'), purchase: t('Покупка', 'Purchase')}
+  const waiting = rows.filter(r => r.open).length
+  return <section className="mt-3 border-t border-line-soft py-3">
+    <h3 className="font-semibold">{t('Заявки', 'Requests')} · <span className="tabular-nums">{rows.length}</span>{waiting > 0 && <span className="font-normal text-muted"> · {t('в работе', 'open')} {waiting}</span>}</h3>
+    {rows.slice(0, all ? undefined : 3).map(r => <button key={r.kind + r.id} type="button" onClick={() => { close(); r.go() }} className="flex min-h-11 w-full items-center gap-2 text-left text-sm">
+      <span className="min-w-0 flex-1 break-words"><b className="font-semibold">{kind[r.kind]}</b> · {[r.client, r.dates].filter(Boolean).join(' · ')}</span>
+      <span className={r.open ? 'text-ochre' : 'text-muted'}>{r.open ? t('в работе', 'open') : t('закрыто', 'closed')}</span>
+      <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden/>
+    </button>)}
+    {rows.length > 3 && !all && <button type="button" onClick={() => showAll(true)} className="min-h-11 font-semibold text-brand underline">{t('Показать все', 'Show all')}</button>}
+  </section>
 }

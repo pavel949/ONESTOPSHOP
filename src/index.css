@@ -744,5 +744,5 @@ body:has(.search-categories[open]){overflow:hidden}
 [data-bottom-bar] { margin: 0; }
 @media (width < 64rem) {
   body:has([data-bottom-bar]) .site-footer { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
-  body:has([data-bottom-bar]) .storage-notice { bottom: calc(5rem + env(safe-area-inset-bottom)); }
+  body:has([data-bottom-bar], [data-console-bar]) .storage-notice { bottom: calc(5rem + env(safe-area-inset-bottom)); }
 }

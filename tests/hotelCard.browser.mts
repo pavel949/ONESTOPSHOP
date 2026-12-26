@@ -64,8 +64,8 @@ try {
     const row = p.locator(`[data-listing-desk] [data-record="${id}"]`)
     await row.waitFor({timeout: 40000})
     const edit = async () => {
-      await row.getByRole('button', {name: /^Действия/}).click()
-      await p.getByRole('dialog', {name: 'Действия с объявлением'}).getByRole('button', {name: 'Места в отеле'}).click()
+      await row.getByRole('button').click()
+      await p.getByRole('dialog', {name: 'Объект', exact: true}).getByRole('button', {name: 'Места в отеле'}).click()
     }
     await edit()
     const editor = p.locator('[data-hotel-card]')
