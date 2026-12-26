@@ -1,9 +1,26 @@
 // Only section names enter browser history. Contact, case and invoice IDs stay in memory.
 const shared = ['owner','provider','dispatch','verticals','crm','finance'] as const
-const staff = ['overview','tasks','contracts','costs','portfolio','access','partners','promos','commissions','developers','admin','listings','offers','content'] as const
+const staff = ['overview','tasks','contracts','costs','access','partners','promos','commissions','developers','admin','listings','offers','content'] as const
 const executive = ['customers','results','signals'] as const
 export type ConsoleSection = typeof shared[number] | typeof staff[number] | typeof executive[number]
-export function consoleSection(value:string|null,role:string,admin:boolean,owner:boolean,destination:string):ConsoleSection{
+
+/** The six questions an operator asks. Every section belongs to exactly one, and the first one opens with the group. */
+export const deskGroups = {
+  today: ['overview','admin','tasks','dispatch'],
+  clients: ['crm','customers'],
+  catalogue: ['listings','offers','owner','provider','developers'],
+  partners: ['partners','contracts'],
+  money: ['finance','commissions','costs','results','signals'],
+  site: ['promos','verticals','content','access'],
+} as const satisfies Record<string, readonly ConsoleSection[]>
+export type DeskGroup = keyof typeof deskGroups
+export const deskGroupOf=(section:ConsoleSection)=>
+  (Object.keys(deskGroups) as DeskGroup[]).find(g=>(deskGroups[g] as readonly string[]).includes(section))!
+/** Sections that were folded into another one. Their old links keep working. */
+const moved:Record<string,ConsoleSection>={portfolio:'listings'}
+
+export function consoleSection(link:string|null,role:string,admin:boolean,owner:boolean,destination:string):ConsoleSection{
+  const value=link&&Object.hasOwn(moved,link)?moved[link]:link
   const found=shared.find(id=>id===value)
   if(found)return found
   if(admin){

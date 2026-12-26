@@ -1,16 +1,12 @@
 import { useLanguage } from '../i18n';
-import { askConfirm } from './ConfirmDialog';
 import {CrmOverview,type CrmEntry} from './CrmOverview';
 import LaunchStatus from './LaunchStatus';
 import {addDaysToIso} from '../utils/pricingCalendar';
 import DailyInbox, { type QuickReply } from './DailyInbox';
 import React, { useState, useEffect } from 'react';
 import {
-  collection,
   doc,
   onSnapshot,
-  query,
-  where,
   runTransaction,
   serverTimestamp,
 } from 'firebase/firestore';
@@ -29,10 +25,6 @@ import type {
   Invoice,
   CustomerEnquiry,
   EmergencyRequest,
-  PropertyComplex,
-  StayListing,
-  CharterListing,
-  InvestmentProperty,
   PartnerAccount,
 } from '../types';
 import { authHeaders } from '../services/ledgerClient';
@@ -61,197 +53,48 @@ type Target =
   | 'verticals'
   | 'finance'
   | 'crm'
-  | 'portfolio'
   | 'access'
   | 'customers'
   | 'developers';
-type Assets = {
-  destination: string;
-  propertyComplexes: PropertyComplex[];
-  stays: StayListing[];
-  charters: CharterListing[];
-  properties: InvestmentProperty[];
-};
-const modes = {
-  unknown: 'Не указан',
-  owned: 'Собственный объект',
-  managed: 'В управлении',
-  partner: 'Предложение партнёра',
-};
-type Mode = keyof typeof modes;
+type Mode = 'unknown' | 'owned' | 'managed' | 'partner';
 type Mark = { mode: Mode; updatedAt: { toMillis(): number } };
-export function Portfolio({
-  destination,
-  propertyComplexes,
-  stays,
-  charters,
-  properties,
-  uid,
-}: Assets & { uid: string; key?: string }) {
-  const [marks, set] = useState<Record<string, Mark>>({});
-  const [ready, mark] = useState(false),
-    [error, note] = useState(''),
-    [busy, lock] = useState(false);
-  const [term, search] = useState(''),
-    [filter, choose] = useState(''),
-    [size, limit] = useState(25);
-  useEffect(
-    () =>
-      onSnapshot(
-        query(
-          collection(db, 'portfolioAssignments'),
-          where('destinationId', '==', destination),
-        ),
-        { includeMetadataChanges: true },
-        (s) => {
-          const ok = !s.metadata.fromCache && !s.metadata.hasPendingWrites;
-          mark(ok);
-          if (ok)
-            set(
-              Object.fromEntries(s.docs.map((d) => [d.id, d.data() as Mark])),
-            );
-        },
-        () => {
-          mark(false);
-          note('Не удалось загрузить данные. Проверьте права доступа.');
-        },
-      ),
-    [destination],
-  );
-  const assets = Object.entries({
-    properties: propertyComplexes,
-    stays,
-    charters,
-    investmentProperties: properties,
-  }).flatMap(([source, list]) =>
-    list
-      .filter((a) => a.destinationId === destination)
-      .map((a) => {
-        const id = source + '_' + a.id;
-        const title = a.title;
-        return {
-          id,
-          source,
-          assetId: a.id,
-          title,
-          mode: marks[id]?.mode ?? 'unknown',
-          team: 'managedByTeam' in a && a.managedByTeam,
-        };
-      }),
-  );
-  const shown = assets.filter(
-    (a) =>
-      (!filter || filter === a.mode) &&
-      [a.title, a.id]
-        .join(' ')
-        .toLowerCase()
-        .includes(term.trim().toLowerCase()),
-  );
-  async function change(a: (typeof assets)[number], mode: Mode) {
-    if (
-      !ready ||
-      busy ||
-      !(await askConfirm(
-        'Изменить тип работы с объектом «' +
-          a.title +
-          '» на «' +
-          modes[mode] +
-          '»?',
-      ))
-    )
-      return;
-    lock(true);
-    note('');
+/** Who runs the listing. Internal bookkeeping only: rights, commissions and payouts do not depend on it. */
+export function WorkMode({source, id: assetId, title, destination, uid}: {source: string; id: string; title: string; destination: string; uid: string; key?: string}) {
+  const {t} = useLanguage();
+  const id = source + '_' + assetId;
+  const [mark, set] = useState<Mark>();
+  const [ready, load] = useState(false), [note, tell] = useState(''), [busy, lock] = useState(false);
+  useEffect(() => onSnapshot(doc(db, 'portfolioAssignments', id), {includeMetadataChanges: true}, s => {
+    const ok = !s.metadata.fromCache && !s.metadata.hasPendingWrites;
+    load(ok);
+    if (ok) set(s.data() as Mark | undefined);
+  }, () => { load(false); tell(t('Не удалось загрузить. Проверьте права доступа.', 'Could not load. Check your access.')); }), [id]);
+  const modes: Record<Mode, string> = {
+    unknown: t('Не указан', 'Not set'), owned: t('Собственный объект', 'Own property'),
+    managed: t('В управлении', 'Managed by us'), partner: t('Предложение партнёра', 'Partner offer'),
+  };
+  async function change(mode: Mode) {
+    if (!ready || busy) return;
+    lock(true); tell('');
     try {
-      const ref = doc(db, 'portfolioAssignments', a.id);
-      await runTransaction(db, async (tx) => {
+      const ref = doc(db, 'portfolioAssignments', id);
+      await runTransaction(db, async tx => {
         const row = await tx.get(ref);
-        if (
-          row.data()?.updatedAt.toMillis() !== marks[a.id]?.updatedAt.toMillis()
-        )
-          throw Error('stale');
-        tx.set(ref, {
-          mode,
-          source: a.source,
-          assetId: a.assetId,
-          destinationId: destination,
-          updatedBy: uid,
-          updatedAt: serverTimestamp(),
-        });
+        if (row.data()?.updatedAt.toMillis() !== mark?.updatedAt.toMillis()) throw Error('stale');
+        tx.set(ref, {mode, source, assetId, destinationId: destination, updatedBy: uid, updatedAt: serverTimestamp()});
       });
-      note('Изменения сохранены.');
+      tell(t('Изменения сохранены.', 'Changes saved.'));
     } catch {
-      note(
-        'Не удалось сохранить. Проверьте последнюю версию и повторите попытку.',
-      );
-    } finally {
-      lock(false);
-    }
+      tell(t('Не удалось сохранить. Проверьте последнюю версию и повторите попытку.', 'Not saved. Check the latest version and try again.'));
+    } finally { lock(false); }
   }
-  return (
-    <section className="space-y-4 text-sm">
-      <p>
-        Записи каталога могут относиться к одному физическому объекту. Тип
-        работы используется для внутреннего учёта. Права, комиссии и получатель
-        оплаты остаются прежними.
-      </p>
-      <input
-        type="search"
-        aria-label="Найти объект"
-        placeholder="Название или ID"
-        className="w-full p-3 border rounded-ctl"
-        value={term}
-        onChange={(e) => search(e.target.value)}
-      />
-      <div className="flex flex-wrap gap-2">
-        {['', ...Object.keys(modes)].map((k) => (
-          <button type="button"
-            key={k}
-            aria-pressed={filter === k}
-            className={button + ' aria-pressed:bg-brand-50'}
-            onClick={() => choose(k)}
-          >
-            {modes[k as Mode] ?? 'Все записи'} ·{' '}
-            {ready ? assets.filter((a) => !k || a.mode === k).length : '…'}
-          </button>
-        ))}
-      </div>
-      <p role="status">
-        {error ||
-          (!ready ? 'Обновляем данные…' : 'Найдено записей — ' + shown.length)}
-      </p>
-      {shown.slice(0, size).map((a) => (
-        <div
-          key={a.id}
-          className="flex flex-wrap justify-between gap-3 border-b pb-3"
-        >
-          <div className="min-w-0 break-all">
-            <b>{a.title}</b>
-            <div>{a.id}</div>
-            {a.team && <small>В карточке указано управление командой</small>}
-          </div>
-          <select
-            disabled={!ready || busy}
-            aria-label={'Тип работы · ' + a.title}
-            value={a.mode}
-            className={button + ' max-w-full'}
-            onChange={(e) => change(a, e.target.value as Mode)}
-          >
-            {Object.entries(modes).map(([k, v]) => (
-              <option value={k} key={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </div>
-      ))}
-      {size < shown.length && (
-        <button type="button" className={button} onClick={() => limit(size + 25)}>
-          Показать ещё
-        </button>
-      )}
-    </section>
-  );
+  return <label className="block text-sm"><span className="font-semibold">{t('Кто ведёт объект', 'Who runs it')}</span>
+    <select disabled={!ready || busy} aria-label={t('Тип работы', 'Working mode') + ' · ' + title} value={mark?.mode ?? 'unknown'} onChange={e => void change(e.target.value as Mode)}
+      className="mt-1 min-h-11 w-full rounded-ctl border border-line bg-white px-3 text-base disabled:opacity-60">
+      {(Object.keys(modes) as Mode[]).map(k => <option key={k} value={k}>{modes[k]}</option>)}
+    </select>
+    {note && <span role="status" className="mt-1 block text-muted">{note}</span>}
+  </label>;
 }
 export function Operations({
   enterCrm,

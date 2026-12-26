@@ -8,7 +8,7 @@ import { adminOrderScope } from '../domain/adminOrderScope';
 import { manualConversation, resortThread } from '../domain/guestThread';
 import {SupplyAudit} from './SupplyAudit'
 import {NightlyPerformance} from './NightlyPerformance'
-import {consoleSection,consoleUrl,type CaseTarget,type ConsoleSection} from '../domain/consoleRoute';
+import {consoleSection,consoleUrl,deskGroups,type CaseTarget,type ConsoleSection,type DeskGroup} from '../domain/consoleRoute';
 import {IncidentSummary} from './IncidentSummary';
 import { askConfirm } from './ConfirmDialog';
 import {LocalTranslation} from './LocalTranslation';
@@ -39,17 +39,18 @@ import {services as serviceTypes,formats,label} from '../domain/marketTree';
 import {OfferType} from './Browse';
 import {changePropertyPublication} from '../services/supplierPublication';
 import {auth,db,isBootstrappedAdmin} from '../firebase';
-import {Operations,Portfolio} from './BusinessDesk'
+import {Operations} from './BusinessDesk'
 import {SupplierAvailability} from './SupplierAvailability';
 import {PublisherTools,usePublisherDraft} from './PublisherDraft';
 import FleetStudio from './FleetStudio';
 import SupplierImport from './SupplierImport';
 import SupplierMetrics from './SupplierMetrics';
-import { isPromoActiveNow } from '../utils/platformRegistries';
 import SupplierPublications from './SupplierPublications';
-import ConsoleMenu,{type MenuExtra} from './ConsoleMenu';
+import {useFirst} from './useFirst';
+import ConsoleMenu,{SectionTabs,groupButton,type MenuExtra,type MenuGroup} from './ConsoleMenu';
 import ListingDesk,{type AddOption} from './ListingDesk';
-import {listingRows,type ListingRow} from '../domain/listingDesk';
+import type {DeskRecords} from '../services/firestoreService';
+import {listingRows,requestsOf,type DeskRow,type ListingRow} from '../domain/listingDesk';
 import { availableExperiences, buildExperience, emptyExperience, experienceCategories } from '../domain/supplierExperience';
 import StripeReviews from './StripeReviews';
 import PaymentPolicySettings from './PaymentPolicySettings';
@@ -69,6 +70,7 @@ import {
   ShieldAlert,
   Lock,
   Building2,
+  CalendarDays,
   AlertTriangle,
   Layers,
   Users,
@@ -105,8 +107,6 @@ import AdminPlatformGrowthPanels from './AdminPlatformGrowthPanels';
 import SaleFinance from './SaleFinance';
 import AdminDevelopersDeals from './AdminDevelopersDeals';
 import {
-  ADMIN_CONTACT_EMAIL,
-  ADMIN_WHATSAPP_DISPLAY,
   getPropertyDisplayCode,
 } from '../utils/contactRouting';
 import {
@@ -218,6 +218,8 @@ interface ConsolesProps {
     adminReply?: string;
   }) => Promise<void>;
   onRefresh: () => Promise<void>;
+  /** Asks for whole record lists that an operator needs only inside one section. */
+  onNeedRecords: (kind: DeskRecords) => void;
   onCompleteTicket: (ticket: ServiceTicket) => Promise<void>;
   onReleaseBookingEscrow: (booking: BookingRecord) => Promise<void>;
   onCreateWorkOrder: (params: {
@@ -331,7 +333,7 @@ export default function Consoles({
   onCreateProvider,
   onCreateOffering,
   onReplyEnquiry,
-  onRefresh, synced,queueReady=synced,settings,profile,
+  onRefresh, onNeedRecords, synced,queueReady=synced,settings,profile,
   onCompleteTicket,
   onReleaseBookingEscrow,
   onCreateWorkOrder,
@@ -370,7 +372,6 @@ export default function Consoles({
   const onTargetShown = () => picked ? pickRecord(null) : askedShown?.();
   const openDeal = (inquiry:string) => pickRecord({desk:'developers',id:inquiry,dest:''});
   const [focusedOrder, focusOrder] = useState('');
-  const [sectionQuery, setSectionQuery] = useState('');
   const [propertyBusy, setPropertyBusy] = useState(false);
   const [moderationBusy, setModerationBusy] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
@@ -529,7 +530,6 @@ export default function Consoles({
       const params=new URLSearchParams(location.search)
       if(params.get('tab')!=='consoles')return
       requestSection(params.get('desk'))
-      setSectionQuery('')
       focusCase('')
       focusClient('')
       enterCrm(undefined)
@@ -537,6 +537,13 @@ export default function Consoles({
     window.addEventListener('popstate',restore)
     return ()=>window.removeEventListener('popstate',restore)
   },[])
+  // Purchase requests, home tasks and leads are read when a section that shows them opens, not at sign-in.
+  React.useEffect(()=>{
+    if(!isAdmin)return
+    if(consoleView==='admin'||consoleView==='listings')onNeedRecords('investmentInquiries')
+    if(consoleView==='owner')onNeedRecords('workOrders')
+    if(consoleView==='crm')onNeedRecords('crmLeads')
+  },[consoleView,isAdmin])
   function setConsoleView(next:ConsoleSection){
     const section=resolveSection(next)
     if(section!==consoleView){
@@ -558,8 +565,12 @@ export default function Consoles({
   const buildListings=React.useCallback((trash:ReadonlySet<string>)=>listingRows({properties:propertyComplexes,stays,investmentProperties:properties,charters,
     catalogOfferings,serviceProviders:providers},activeDestinationId,catalogVerticals,trash),
     [propertyComplexes,stays,properties,charters,catalogOfferings,providers,activeDestinationId,catalogVerticals]);
-  const supplierName=(row:ListingRow)=>partnerAccounts.find(a=>a.id===row.partnerId)?.companyName
-    ?? (row.ownerId===currentUid ? t('Наша компания','Our company') : partnerAccounts.find(a=>a.userId===row.ownerId)?.companyName) ?? t('Поставщик без договора','Supplier without agreement');
+  const supplierName=React.useCallback((row:ListingRow)=>partnerAccounts.find(a=>a.id===row.partnerId)?.companyName
+    ?? (row.ownerId===currentUid ? t('Наша компания','Our company') : partnerAccounts.find(a=>a.userId===row.ownerId)?.companyName),[partnerAccounts,currentUid,lang]);
+  const listingRequests=(row:DeskRow)=>requestsOf(row,{enquiries,bookings,inquiries}).map(q=>({...q,go:()=>{
+    if(q.kind==='booking'){setConsoleView('owner');showBookings('','arrival');setBookingFilter(q.id);return}
+    focusCase(q.kind==='enquiry'?q.id:'');setConsoleView('admin');
+  }}));
 
   const ownAgreements=partnerAccounts.filter(a=>a.userId===currentUid&&a.destinationId===activeDestinationId);
   const ownerStays = stays.filter(s=>s.destinationId===activeDestinationId&&(isAdmin||Boolean(currentUid&&s.ownerId===currentUid)));
@@ -707,6 +718,15 @@ export default function Consoles({
   // A partner's payouts never include what the same person paid as a guest.
   const statement = invoiceView(isAdmin ? invoices : invoices.filter(i=>currentUid&&i.payeeId===currentUid), !isAdmin || synced, isAdmin && localInvoices ? activeDestinationId : undefined);
 
+  // Long lists draw fifty rows; the record named by an alert is always among them.
+  const focused=caseFocus||bookingFilter||target?.id;
+  const [firstInquiries,moreInquiries]=useFirst(inquiries,focused);
+  const [firstEnquiries,moreEnquiries]=useFirst(enquiries,focused);
+  const [firstInvoices,moreInvoices]=useFirst(statement?.rows??[],focused);
+  const [firstTickets,moreTickets]=useFirst(providerTickets,focused);
+  const [firstArrivals,moreArrivals]=useFirst(arrivals,focused);
+  const [firstTasks,moreTasks]=useFirst(workOrders,focused);
+
   const handleAddWorkOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newWoText.trim()) return;
@@ -795,77 +815,61 @@ Internal statement only. Not a tax receipt or proof of transfer.
   }
 
   const pendingPartnersCount = partnerAccounts.filter((p) => p.status === 'pending').length;
-  const activePromosCount = promotions.filter(p => isPromoActiveNow(p)).length;
   const {regionalBookings,pendingBookingsCount} = adminOrderScope(bookings,activeDestinationId,synced);
   const order = isAdmin && synced && consoleView==='crm' && focusedOrder
     ? regionalBookings.find(b=>b.id===focusedOrder) : undefined;
 
-  type ConsoleNavItem = {
-    id: typeof consoleView;
-    label: string;
-    badge?: number;
-    icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  type ConsoleNavItem = MenuGroup<ConsoleSection>['items'][number];
+  const sections: Partial<Record<ConsoleSection, Omit<ConsoleNavItem, 'id'>>> = {
+    dispatch: {label: isAdmin ? t('Диспетчер SOS', '24/7 SOS Dispatch') : t('Мои обращения SOS', 'My SOS requests'), icon: AlertTriangle, badge: openSosCount},
+    crm: {label: isAdmin ? t('Клиенты и обращения', 'Customers and enquiries') : t('Мои сделки', 'My deals'), icon: Kanban},
+    owner: {label: isAdmin ? t('Брони и календарь', 'Bookings and calendar') : t('Мои объекты', 'My properties'), icon: CalendarDays},
+    provider: {label: isAdmin ? t('Заказы услуг', 'Service orders') : t('Мои услуги', 'My services'), icon: Wrench},
+    finance: {label: t('Финансы и выплаты', 'Finance and payouts'), icon: Wallet},
+    ...(isAdmin ? {
+      overview: {label: t('Обзор', 'Overview'), icon: Layers},
+      admin: {label: t('Проверка и заявки', 'Review and requests'), icon: ShieldAlert, badge: pendingTotal + openEnquiriesCount},
+      tasks: {label: t('Работа команды', 'Team tasks'), icon: Kanban},
+      listings: {label: t('Все объекты', 'All listings'), icon: LayoutList},
+      offers: {label: t('Предложения поставщиков', 'Supplier offers'), icon: Inbox},
+      developers: {label: t('Застройщики и сделки', 'Developers and deals'), icon: Building2},
+      partners: {label: t('Партнёры', 'Partners'), icon: Users, badge: pendingPartnersCount},
+      contracts: {label: t('Договоры', 'Agreements'), icon: Building2},
+      commissions: {label: t('Комиссии и сроки ответа', 'Commissions and response times'), icon: Percent, badge: pendingBookingsCount},
+      costs: {label: t('Расходы', 'Expenses'), icon: Wallet},
+      promos: {label: t('Акции и скидки', 'Offers and discounts'), icon: Megaphone},
+      verticals: {label: t('Разделы каталога', 'Catalogue sections'), icon: Layers},
+      content: {label: t('Гиды, ситуации и тексты', 'Guides, situations and texts'), icon: BookOpen},
+      access: {label: t('Сотрудники и доступ', 'Team access'), icon: ShieldAlert},
+    } : {}),
+    ...(isAdmin && platformOwner ? {
+      customers: {label: t('Клиенты и заказы', 'Customer records'), icon: Users},
+      results: {label: t('Результат бизнеса', 'Business results'), icon: Percent},
+      signals: {label: t('Спрос и предложение', 'Marketplace signals'), icon: Layers},
+    } : {}),
   };
+  const navItems = (ids: readonly ConsoleSection[]): ConsoleNavItem[] => ids.flatMap(id => {const row = sections[id]; return row ? [{id, ...row}] : []});
+  const groupLook: Record<DeskGroup, [string, ConsoleNavItem['icon']]> = {
+    today: [t('Сегодня', 'Today'), Layers], clients: [t('Клиенты', 'Clients'), MessageSquare], catalogue: [t('Каталог', 'Catalogue'), LayoutList],
+    partners: [t('Партнёры', 'Partners'), Users], money: [t('Деньги', 'Money'), Wallet], site: [t('Сайт', 'Site'), Globe],
+  };
+  // An operator sees six questions; a supplier has a handful of own sections and needs no grouping.
+  const menuGroups: MenuGroup<ConsoleSection>[] = isAdmin
+    ? (Object.keys(deskGroups) as DeskGroup[]).map(id => ({title: groupLook[id][0], icon: groupLook[id][1], items: navItems(deskGroups[id])}))
+    : [{title: '', items: navItems(['owner', 'provider', 'crm', 'finance', 'dispatch'])}];
+  const currentGroup = isAdmin ? menuGroups.find(group => group.items.some(item => item.id === consoleView)) : undefined;
+  const sideItems = isAdmin ? menuGroups.map(groupButton) : menuGroups[0].items;
 
-  // Eight questions an owner asks, one group each. Section ids, links and permissions are unchanged.
-  const nav = (show: boolean, id: ConsoleNavItem['id'], label: string, icon: ConsoleNavItem['icon'], badge?: number): ConsoleNavItem[] =>
-    show ? [{ id, label, icon, badge }] : [];
-  const sidebarGroups: Array<{ title: string; items: ConsoleNavItem[] }> = [
-    { title: t('Сегодня', 'Today'), items: [
-      ...nav(isAdmin, 'overview', t('Обзор', 'Overview'), Layers),
-      ...nav(isAdmin, 'tasks', t('Работа команды', 'Team tasks'), Kanban),
-      ...nav(true, 'dispatch', isAdmin ? t('Диспетчер SOS', '24/7 SOS Dispatch') : t('Мои обращения SOS', 'My SOS requests'), AlertTriangle, openSosCount),
-    ] },
-    { title: t('Заявки', 'Requests'), items: [
-      ...nav(true, 'crm', isAdmin ? t('Клиенты и обращения', 'Customers and enquiries') : t('Мои сделки', 'My deals'), Kanban),
-      ...nav(isAdmin, 'admin', t('Проверка и заявки', 'Review and requests'), ShieldAlert, pendingTotal + openEnquiriesCount),
-      ...nav(isAdmin && platformOwner, 'customers', t('Клиенты и заказы', 'Customer records'), Users),
-    ] },
-    { title: t('Каталог и календарь', 'Catalogue and calendar'), items: [
-      ...nav(isAdmin, 'listings', t('Объявления', 'Listings'), LayoutList),
-      ...nav(isAdmin, 'offers', t('Предложения поставщиков', 'Supplier offers'), Inbox),
-      ...nav(true, 'owner', t('Мои объекты', 'My properties'), Building2),
-      ...nav(isAdmin, 'portfolio', t('Объекты в управлении', 'Managed properties'), Building2),
-      ...nav(true, 'provider', t('Мои услуги', 'My services'), Wrench),
-      ...nav(isAdmin, 'developers', t('Застройщики и сделки', 'Developers and deals'), Building2),
-    ] },
-    { title: t('Партнёры', 'Partners'), items: [
-      ...nav(isAdmin, 'partners', t('Партнёры', 'Partners'), Users, pendingPartnersCount),
-      ...nav(isAdmin, 'contracts', t('Договоры', 'Agreements'), Building2),
-    ] },
-    { title: t('Деньги и результаты', 'Money and results'), items: [
-      ...nav(true, 'finance', t('Финансы и выплаты', 'Finance and payouts'), Wallet),
-      ...nav(isAdmin, 'commissions', t('Комиссии и сроки ответа', 'Commissions and response times'), Percent, pendingBookingsCount),
-      ...nav(isAdmin, 'costs', t('Расходы', 'Expenses'), Wallet),
-      ...nav(isAdmin && platformOwner, 'results', t('Результат бизнеса', 'Business results'), Percent),
-      ...nav(isAdmin && platformOwner, 'signals', t('Спрос и предложение', 'Marketplace signals'), Layers),
-    ] },
-    { title: t('Витрина', 'Storefront'), items: [
-      ...nav(isAdmin, 'promos', t('Акции и скидки', 'Offers and discounts'), Megaphone, activePromosCount),
-      ...nav(isAdmin, 'verticals', t('Разделы каталога', 'Catalogue sections'), Layers),
-    ] },
-    { title: t('Контент', 'Content'), items: [
-      ...nav(isAdmin, 'content', t('Гиды, ситуации и тексты', 'Guides, situations and texts'), BookOpen),
-    ] },
-    { title: t('Команда', 'Team'), items: [
-      ...nav(isAdmin, 'access', t('Сотрудники и доступ', 'Team access'), ShieldAlert),
-    ] },
-  ].filter(group => group.items.length > 0);
-
-  const allSidebarItems = sidebarGroups.flatMap((g) => g.items);
-  const query = sectionQuery.trim().toLocaleLowerCase();
-  const visibleGroups = sidebarGroups.map(group => ({
-    ...group,
-    items: group.items.filter(item => (group.title+' '+item.label).toLocaleLowerCase().includes(query))
-  })).filter(group => group.items.length);
-
-  const menuExtras: MenuExtra[] = [
-    ...(isAdmin ? [{label:t('Центр урегулирования','Resolution center'),icon:ShieldCheck,run:()=>openCenter()}] : []),
-    ...(isAdmin && (activeDestinationId==='phuket'||activeDestinationId==='bali') ? [{label:t('Редакция Lifestyle','Lifestyle editorial desk'),icon:Megaphone,
+  const caseCentre: MenuExtra = {label:t('Центр урегулирования','Resolution center'),icon:ShieldCheck,run:()=>openCenter()};
+  const siteTools: MenuExtra[] = [
+    ...(activeDestinationId==='phuket'||activeDestinationId==='bali' ? [{label:t('Редакция Lifestyle','Lifestyle editorial desk'),icon:Megaphone,
       href:'/lifestyle/editorial?destination='+activeDestinationId+'&lang='+(lang==='ru'?'ru':'en')}] : []),
-    ...(isAdmin && settings ? [{label:t('Правила направления','Destination rules'),icon:Settings2,run:settings}] : []),
-    ...(profile ? [{label:t('Открыть сайт','Open the site'),icon:Globe,run:profile.site},{label:t('Выйти','Sign Out'),icon:LogOut,run:profile.signOut}] : []),
+    ...(settings ? [{label:t('Правила направления','Destination rules'),icon:Settings2,run:settings}] : []),
   ];
+  const accountTools: MenuExtra[] = profile ? [{label:t('Открыть сайт','Open the site'),icon:Globe,run:profile.site},{label:t('Выйти','Sign Out'),icon:LogOut,run:profile.signOut}] : [];
+  const menuExtras: MenuExtra[] = [...(isAdmin ? [caseCentre,...siteTools] : []),...accountTools];
+  // Tools that open their own window or page stand next to the sections of the same question.
+  const groupTools: MenuExtra[] = !currentGroup ? [] : currentGroup.title===groupLook.clients[0] ? [caseCentre] : currentGroup.title===groupLook.site[0] ? siteTools : [];
   const addOptions: AddOption[] = [
     ...(onCreateComplex ? [{label:t('Жильё','Property'),hint:t('Аренда и продажа, код объекта и тарифы','Rentals and sales, property ID and rates'),run:()=>{setEditingComplex(null);setStudioOpen(true)}}] : []),
     ...(onCreateProvider ? [{label:t('Услуга','Service'),hint:t('Fast Track, трансферы, визы, юристы, уборка','Fast Track, transfers, visas, legal, cleaning'),run:openServiceForm}] : []),
@@ -879,87 +883,33 @@ Internal statement only. Not a tax receipt or proof of transfer.
       {!isAdmin&&<button className="mb-3 rounded-ctl px-4 min-h-11 border border-line text-brand font-semibold" type="button" onClick={()=>openCenter()}>{t('Мои обращения','My cases')}</button>}
       <div className="flex flex-col lg:flex-row gap-6 items-start">
         {/* LEFT VERTICAL SIDEBAR (Desktop) */}
-        <aside className="hidden lg:flex lg:w-64 shrink-0 flex-col bg-mist border border-line rounded-card p-4 space-y-4 sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto">
-          <div className="pb-3.5 border-b border-line">
-            <p className="text-xs font-semibold uppercase tracking-wider text-brand">
-              {t('Операционная панель', 'Operations Console')}
-            </p>
-            <p className="text-xs text-muted mt-1">
-              {destinationName} {isAdmin ? t('· Права администратора', '· Admin Access') : t('· Кабинет партнёра', '· Partner Desk')}
-            </p>
-          </div>
-
-          <input type="search" className="min-h-11 w-full rounded-ctl border border-line bg-white px-3 text-sm"
-            aria-label={t('Поиск раздела','Find a section')} placeholder={t('Поиск раздела','Find a section')}
-            value={sectionQuery} onChange={event=>setSectionQuery(event.target.value)} />
-          {!visibleGroups.length && <p role="status" className="text-sm text-muted">{t('Раздел не найден. Измените запрос.', 'No section found. Try another name.')}</p>}
-          <nav className="space-y-5" aria-label={t('Навигация по операциям', 'Operations navigation')}>
-            {visibleGroups.map((group) => (
-              <div key={group.title} className="space-y-1.5">
-                <p className="px-2.5 text-xs font-semibold uppercase tracking-wider text-muted">
-                  {group.title}
-                </p>
-                <div className="space-y-0.5">
-                  {group.items.map((item) => {
-                    const Icon = item.icon;
-                    const active = consoleView === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        data-section={item.id}
-                        aria-current={active ? "page" : undefined}
-                        onClick={() => { setSectionQuery(''); setConsoleView(item.id) }}
-                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 min-h-11 rounded-ctl text-sm font-medium transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-white text-brand font-semibold border border-line'
-                            : 'text-muted hover:text-ink hover:bg-ink/[0.04] border border-transparent'
-                        }`}
-                      >
-                        <span className="inline-flex items-center gap-2.5 min-w-0">
-                          <Icon
-                            className={`w-4 h-4 shrink-0 ${active ? 'text-brand' : 'text-muted'}`}
-                            strokeWidth={1.7}
-                          />
-                          <span className="text-left break-words">{item.label}</span>
-                        </span>
-                        {item.badge !== undefined && item.badge > 0 && (
-                          <span
-                            className={`px-1.5 py-0.5 rounded-ctl text-xs font-mono font-semibold shrink-0 tabular-nums ${
-                              active
-                                ? 'bg-brand text-white'
-                                : 'bg-ink/[0.08] text-body'
-                            }`}
-                          >
-                            {item.badge}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-            {isAdmin && !query && <div className="space-y-1.5">
-              <p className="px-2.5 text-xs font-semibold uppercase tracking-wider text-muted">{t('Инструменты и настройки', 'Tools and settings')}</p>
-              {menuExtras.map(({label,icon:Icon,run,href})=>{
-                const look="w-full flex items-center gap-2.5 px-2.5 py-2 min-h-11 rounded-ctl text-left text-sm font-medium text-muted hover:text-ink hover:bg-ink/[0.04]";
-                const inside=<><Icon className="w-4 h-4 shrink-0" strokeWidth={1.7}/><span>{label}</span></>;
-                return href?<a key={label} href={href} className={look}>{inside}</a>:<button key={label} type="button" className={look} onClick={run}>{inside}</button>
-              })}
-            </div>}
+        <aside className="hidden lg:flex lg:w-56 shrink-0 flex-col bg-mist border border-line rounded-card p-3 sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto">
+          <p className="px-2.5 pb-3 pt-1 text-xs text-muted">
+            {destinationName} {isAdmin ? t('· Права администратора', '· Admin Access') : t('· Кабинет партнёра', '· Partner Desk')}
+          </p>
+          <nav className="space-y-1" aria-label={t('Навигация по операциям', 'Operations navigation')}>
+            {sideItems.map(({id, label, icon: Icon, badge}) => {
+              const active = currentGroup ? currentGroup.title === label : consoleView === id;
+              return <button key={id} type="button" data-section={id} aria-current={active ? 'page' : undefined} onClick={() => setConsoleView(id)}
+                className={'w-full flex items-center gap-3 px-3 min-h-12 rounded-ctl text-left text-base transition-colors cursor-pointer border '+
+                  (active ? 'bg-white text-brand font-semibold border-line' : 'text-ink hover:bg-ink/[0.04] border-transparent')}>
+                <Icon className={'size-5 shrink-0 '+(active ? 'text-brand' : 'text-muted')} strokeWidth={1.7}/>
+                <span className="min-w-0 flex-1 break-words">{label}</span>
+                {!!badge && <span className="shrink-0 rounded-full bg-brand px-2 py-0.5 text-xs font-semibold tabular-nums text-white">{badge}</span>}
+              </button>
+            })}
           </nav>
+          {accountTools.length > 0 && <div className="mt-3 border-t border-line pt-3">
+            {accountTools.map(({label,icon:Icon,run}) => <button key={label} type="button" onClick={run}
+              className="w-full flex items-center gap-3 px-3 min-h-11 rounded-ctl text-left text-sm text-muted hover:text-ink hover:bg-ink/[0.04]">
+              <Icon className="size-4 shrink-0" strokeWidth={1.7}/>{label}</button>)}
+          </div>}
         </aside>
 
         {/* Phones and tablets: current section, drawer and, for the operator, the daily bar */}
-        <ConsoleMenu groups={sidebarGroups} active={consoleView} go={setConsoleView} place={destinationName}
+        <ConsoleMenu groups={menuGroups} active={consoleView} go={setConsoleView} place={destinationName} title={currentGroup?.title}
           person={profile&&{name:profile.name||t('Мой профиль','My profile'),open:profile.open}} extras={menuExtras}
-          bar={isAdmin?[
-            {id:'overview',label:t('Сегодня','Today'),icon:Layers,badge:openSosCount},
-            {id:'admin',label:t('Заявки','Inbox'),icon:MessageSquare,badge:pendingTotal+openEnquiriesCount},
-            {id:'listings',label:t('Каталог','Catalogue'),icon:LayoutList},
-            {id:'finance',label:t('Деньги','Money'),icon:Wallet},
-          ]:undefined}/>
+          bar={isAdmin ? sideItems.map(item => ({...item, on: item.label === currentGroup?.title})) : undefined}/>
 
         {/* MAIN WORKSPACE CONTENT */}
         <div className="flex-1 min-w-0 w-full space-y-6">
@@ -971,13 +921,13 @@ Internal statement only. Not a tax receipt or proof of transfer.
             </div>
           )}
           {/* Console Active View Header */}
-          <div className="border-b border-line pb-5 space-y-1.5">
-            {/* Phones already show the section name in the switcher above. */}
-            <h2 className="text-section text-ink max-lg:sr-only">
-              {allSidebarItems.find(item=>item.id===consoleView)?.label}
-            </h2>
+          <div className="space-y-3">
+            {/* Phones already show the name in the switcher above. */}
+            <h2 className="text-section text-ink max-lg:sr-only">{currentGroup?.title ?? sections[consoleView]?.label}</h2>
+            {currentGroup && <SectionTabs items={currentGroup.items} tools={groupTools} active={consoleView} go={setConsoleView} label={currentGroup.title}/>}
             <p className="text-sm text-muted">
-              {consoleView === 'owner' &&
+              {consoleView === 'owner' && isAdmin && t('Заезды, занятые даты и заявки гостей по всем объектам.', 'Arrivals, busy dates and guest requests for every home.')}
+              {consoleView === 'owner' && !isAdmin &&
                 t(
                   'Обновляйте объявления, сверяйте календари и отвечайте на заявки гостей.',
                   'Manage owned properties, channel sync, incoming lease bookings, and maintenance orders.'
@@ -1053,7 +1003,6 @@ Internal statement only. Not a tax receipt or proof of transfer.
           {platformOwner&&consoleView==='results'&&<NightlyPerformance key={activeDestinationId} region={activeDestinationId} ready={synced} bookings={bookings} invoices={invoices}/>}
           {consoleView==='signals'&&platformOwner&&<MarketSignals destination={activeDestinationId}/>}
           {consoleView==='access'&&platformOwner&&<OperatorAccess destination={activeDestinationId}/>}
-          {consoleView==='portfolio'&&<Portfolio key={activeDestinationId} destination={activeDestinationId} uid={currentUid} {...{propertyComplexes,stays,charters,properties}}/>}
           {consoleView==='access'&&<StaffAccess uid={currentUid} admin={isAdmin}/>}
           {consoleView==='customers'&&platformOwner&&<OwnerCustomers initialUid={clientFocus}/>}
           {consoleView==='content'&&<ContentDesk/>}
@@ -1067,7 +1016,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             <p className="text-muted mt-1">{t('Другие разделы — в меню.','Other sections are in the menu.')}</p>
           </section>
         )}
-        {currentUid && (consoleView==='owner'||consoleView==='provider') && (
+        {currentUid && (consoleView==='provider'||consoleView==='owner'&&!isAdmin) && (
           <section className="min-w-0 space-y-3 bg-white rounded-card p-4 mb-4 text-sm">
               {!isAdmin && (launch ? (
                 <div className="rounded-card border border-brand/30 bg-brand/5 p-3 [overflow-wrap:anywhere]" data-agreement-context="">
@@ -1087,7 +1036,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   <a href="?tab=become-partner" className="mt-2 inline-flex min-h-11 items-center font-semibold text-brand underline">{t('Стать партнёром','Become a partner')}</a></>}
                 </div>
               ))}
-              <div>
+              {!isAdmin && <div>
                 <h3 className="text-card text-ink">
                   {t('Публикация новых предложений', 'Partner Listing Applications')}
                 </h3>
@@ -1125,7 +1074,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {t('Ваши объявления','Your listings')} · {portfolio.length}
                     </button>}
                 </div>
-              </div>
+              </div>}
 
             {consoleView==='owner' && !!(workspaceProviders.length || workspaceOfferings.length) &&
               <SupplierPublications key={launch?.account.id ?? 'personal'} uid={currentUid} providers={workspaceProviders} offerings={workspaceOfferings} refresh={onRefresh}/>}
@@ -1171,7 +1120,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             <nav aria-label={t('Управление объектами','Property management')} className="lg:col-span-3 flex flex-wrap gap-2 text-sm text-brand [&_button]:rounded-full [&_button]:bg-mist [&_button]:px-3 [&_button]:py-3">
               <button type="button" onClick={()=>showBookings(destinationDay(activeDestinationId),'arrival')}>{t('Заезды сегодня','Arrivals today')}</button>
               <button type="button" onClick={()=>jumpTo('host-week')}>{t('Календарь','Calendar')}</button>
-              {onCreateComplex&&<button type="button" onClick={()=>jumpTo('host-listings')}>{t('Объявления','Listings')} · {portfolio.length}</button>}
+              {onCreateComplex&&!isAdmin&&<button type="button" onClick={()=>jumpTo('host-listings')}>{t('Объявления','Listings')} · {portfolio.length}</button>}
               <button type="button" onClick={()=>jumpTo('host-journal')}>{t('Бронирования','Bookings')}</button>
               <button type="button" onClick={()=>jumpTo('host-messages')}>{t('Вопросы гостей','Guest questions')} · {questions.length}</button>
             </nav>
@@ -1265,7 +1214,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     {t('Заявок пока нет.','No maintenance requests yet.')}
                   </p>
                 ) : (
-                  workOrders.map((wo) => (
+                  firstTasks.map((wo) => (
                     <div
                       key={wo.id}
                       className="p-3.5 border border-line rounded-ctl flex items-center justify-between gap-3 bg-mist"
@@ -1292,6 +1241,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     </div>
                   ))
                 )}
+                {moreTasks}
               </div>
             </div>
 
@@ -1371,6 +1321,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             {onCreateComplex && (
               <div id="host-listings" className="min-w-0 bg-white border border-line p-4 rounded-card space-y-4 lg:col-span-3">
                 <div key={activeDestinationId}><PortfolioRates properties={portfolio} refresh={onRefresh}/></div>
+                {!isAdmin && <>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h3 className="text-card text-ink">
@@ -1467,6 +1418,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       </div>
                     ))}
                 </div>
+                </>}
               </div>
             )}
 
@@ -1511,7 +1463,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </p>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {arrivals.map((bk) => {
+                  {firstArrivals.map((bk) => {
                     const actions=visitActions(bk,hostToday);
                     const unit=rentals.find(p=>p.id===bk.stayId)?.unitSummaries?.find(u=>u.unitId===bk.unitId);
                     const offlineStay = ['manager_invoice','bank_wire','card','apple_pay'].includes(bk.paymentMethod);
@@ -1672,6 +1624,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   })}
                 </div>
               )}
+              {moreArrivals}
             </div>
 
             {/* Direct Partner Inquiries Routed to This Owner */}
@@ -1842,7 +1795,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     {t('У вас пока нет активных заказов.', 'No active service orders linked to your account yet.')}
                   </p>
                 ) : (
-                  providerTickets.map((ticket) => (
+                  firstTickets.map((ticket) => (
                     <div
                       key={ticket.id}
                       data-record={ticket.id}
@@ -1874,6 +1827,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     </div>
                   ))
                 )}
+                {moreTickets}
               </div>
             </div>
 
@@ -2056,7 +2010,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
         )}
 
         {consoleView === 'listings' && isAdmin && (
-          <ListingDesk key={activeDestinationId} destination={activeDestinationId} projects={propertyComplexes} uid={currentUid??''} build={buildListings} refresh={onRefresh} notify={notify} supplier={supplierName}
+          <ListingDesk key={activeDestinationId} destination={activeDestinationId} projects={propertyComplexes} uid={currentUid??''} build={buildListings} refresh={onRefresh} notify={notify} supplier={supplierName} requests={listingRequests}
             editHome={id=>{const home=propertyComplexes.find(p=>p.id===id);if(home){setEditingComplex(home);setStudioOpen(true)}}}
             calendar={row=>row.groups.includes('rent')?openPart('owner','#host-week'):openPart('provider','.availability-panel')}
             add={addOptions}/>
@@ -2089,91 +2043,6 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <button type="button" className="lg:col-span-3 rounded-ctl bg-brand text-white min-h-12 font-semibold" onClick={()=>{setConsoleView('owner');requestAnimationFrame(()=>jumpTo('host-week'))}}>
                   {t('Календарь объектов · занятость и тарифы','Property calendar · occupancy and rates')} →
                 </button>
-                {/* ADMIN DIRECT PUBLIC SETUP CENTER */}
-                <div className="lg:col-span-3 bg-white border border-brand/25 p-6 rounded-card space-y-4">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                    <div>
-                      <h3 className="text-card text-ink mt-0.5">
-                        {t('Опубликовать предложение','Publish a listing')} · {destinationName}
-                      </h3>
-                      <p className="text-xs text-muted mt-0.5">
-                        {t('Объявления администратора сразу видны гостям. Заявки приходят на','Listings from administrators go live at once. Enquiries go to')} {ADMIN_CONTACT_EMAIL} · WhatsApp {ADMIN_WHATSAPP_DISPLAY}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                    {onCreateComplex && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingComplex(null);
-                          setStudioOpen(true);
-                        }}
-                        className="p-4 bg-mist hover:bg-sand border border-ink/[0.1] hover:border-brand/50 rounded-ctl text-left flex items-start gap-3 transition-colors cursor-pointer"
-                      >
-                        <div className="w-9 h-9 rounded-ctl bg-brand/15 text-brand flex items-center justify-center shrink-0">
-                          <Building2 className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <span className="font-semibold text-sm text-ink block">
-                            {t('Жильё','Property')}
-                          </span>
-                          <span className="text-muted block mt-0.5">
-                            {t('Аренда и продажа, код объекта и тарифы','Rentals and sales, property ID and rates')}
-                          </span>
-                        </div>
-                      </button>
-                    )}
-                    {onCreateProvider && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setServiceFormMsg(null);
-                          setServiceError('');
-                          setServiceModalOpen(true);
-                        }}
-                        className="p-4 bg-mist hover:bg-sand border border-ink/[0.1] hover:border-brand/50 rounded-ctl text-left flex items-start gap-3 transition-colors cursor-pointer"
-                      >
-                        <div className="w-9 h-9 rounded-ctl bg-confirmed/15 text-confirmed flex items-center justify-center shrink-0">
-                          <Briefcase className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <span className="font-semibold text-sm text-ink block">
-                            {t('Услуга','Service')}
-                          </span>
-                          <span className="text-muted block mt-0.5">
-                            {t('Fast Track, трансферы, визы, юристы, уборка','Fast Track, transfers, visas, legal, cleaning')}
-                          </span>
-                        </div>
-                      </button>
-                    )}
-                    {onCreateOffering && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCatalogService(false);
-                          setExpFormMsg(null);
-                          setExpError('');
-                          setExpModalOpen(true);
-                        }}
-                        className="p-4 bg-mist hover:bg-sand border border-ink/[0.1] hover:border-brand/50 rounded-ctl text-left flex items-start gap-3 transition-colors cursor-pointer"
-                      >
-                        <div className="w-9 h-9 rounded-ctl bg-info/15 text-info flex items-center justify-center shrink-0">
-                          <Sparkles className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <span className="font-semibold text-sm text-ink block">
-                            {t('Впечатление','Experience')}
-                          </span>
-                          <span className="text-muted block mt-0.5">
-                            {t('Яхты, морские туры, шеф-повара, гольф, шоу','Yachts, sea tours, chefs, golf and shows')}
-                          </span>
-                        </div>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
                 <div className="bg-white border border-line p-6 rounded-card space-y-4 lg:col-span-2">
                   <div>
                     <h3 className="text-card text-ink">
@@ -2393,7 +2262,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     </p>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {inquiries.map((inq) => (
+                      {firstInquiries.map((inq) => (
                         <div
                           key={inq.id}
                           data-record={inq.id}
@@ -2454,6 +2323,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       ))}
                     </div>
                   )}
+                  {moreInquiries}
                 </div>
 
                 {/* Cross-User KYC Identity Verification Queue (Admin) */}
@@ -2593,7 +2463,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     </p>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                      {enquiries.map((enq) => {
+                      {firstEnquiries.map((enq) => {
                         const cleanPhone = (enq.clientPhone || '').replace(/[^\d]/g, '');
                         const thread =
                           Array.isArray(enq.messages) && enq.messages.length > 0
@@ -2804,6 +2674,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       })}
                     </div>
                   )}
+                  {moreEnquiries}
                 </div>
 
                 {/* Admin Direct Property & Rate Studio */}
@@ -3029,7 +2900,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-ink/[0.05]">
-                      {statement.rows.map((inv) => {
+                      {firstInvoices.map((inv) => {
                         if (!reportableInvoice(inv)) return <tr key={inv.id}><td colSpan={7}>{inv.id} · {t('Требуется сверка счёта', 'Invoice reconciliation needed')}</td></tr>;
                         const canManageInv = Boolean(onReleaseOrRefundInvoice) && !inv.reviewRequired && !inv.cancelledAt &&
                           inv.payeeId !== currentUid && (isAdmin || inv.userId === currentUid);
@@ -3218,6 +3089,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   </table>
                 </div>
               )}
+              {moreInvoices}
             </div>
             </>}
           </motion.div>
