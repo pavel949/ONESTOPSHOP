@@ -1,5 +1,6 @@
 import type { SupplyLane } from '../src/domain/supplyIntent';
 import {onboardingSide, onboardingProps, type OnboardingKind} from '../src/domain/onboardingSignals';
+import {bridgeVisits, rentToBuy, type JourneyRecord} from '../src/domain/rentToBuy';
 import {shopTotals} from '../src/domain/storefrontSignals';
 import type { Express } from 'express';
 import { type Firestore, Timestamp } from 'firebase-admin/firestore';
@@ -187,6 +188,7 @@ export async function marketSnapshot(
       if (events.size > 20000) throw Error('limit');
       const rows = events.docs.map((d) => d.data() as Signal);
       const traffic = signals(rows, destination);
+      const sales: JourneyRecord[] = [];
       const names = [
         'stays',
         'properties',
@@ -198,6 +200,8 @@ export async function marketSnapshot(
         'serviceTickets',
         'directOrders',
         'enquiries',
+        'investmentInquiries',
+        'deals',
       ];
       const groups = await Promise.all(
         names.map(async (source) => {
@@ -212,10 +216,23 @@ export async function marketSnapshot(
                 'createdAt',
                 'ownerId',
                 'userId',
+                'clientPhone', 'enquiryType', 'checkInDate', 'verticalKey', 'stage',
               )
               .limit(5001),
           );
           if (snap.size > 5000) throw Error('limit');
+          if (['bookings', 'enquiries', 'investmentInquiries', 'deals'].includes(source)) {
+            // The calendar copy of a direct order still proves a stay, so it is read before copies are dropped.
+            for (const d of snap.docs) {
+              if (isDemoDocument(source, d.id)) continue;
+              const v = d.get('createdAt');
+              sales.push({
+                ...d.data(),
+                source,
+                at: (typeof v === 'string' ? Date.parse(v) : v?.toMillis?.()) || 0,
+              } as JourneyRecord);
+            }
+          }
           const docs = snap.docs.filter(
             (d) => !isDemoDocument(source, d.id) && !d.get('directOrderId'),
           );
@@ -259,7 +276,9 @@ export async function marketSnapshot(
         traffic,
         onboarding: onboardingTotals(rows, destination),
         storefronts: shopTotals(rows, destination),
-        groups,
+        // Purchase records feed the rent-to-buy measure; they are not marketplace orders.
+        groups: groups.filter(g => g.source !== 'investmentInquiries' && g.source !== 'deals'),
+        rentToBuy: {...rentToBuy(sales, start), ...bridgeVisits(rows, destination)},
         asOf: events.readTime.toDate().toISOString(),
       };
     },

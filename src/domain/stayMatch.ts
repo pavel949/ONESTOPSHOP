@@ -7,6 +7,8 @@
  * can never be suggested.
  */
 
+import { areaLabel, areaKey, canonicalArea, phuketDistricts } from './areaNames';
+
 export const STAY_AREAS = ['Bangtao', 'Nai Yang', 'Layan'] as const;
 export type StayArea = (typeof STAY_AREAS)[number];
 export const STAY_NEEDS = ['workspace', 'parking', 'washer', 'kitchen', 'privatePool', 'nearBeach'] as const;
@@ -17,6 +19,8 @@ export interface StayBrief {
   bedrooms?: number;
   kind?: 'villa' | 'apartment';
   area?: StayArea;
+  /** A Phuket district the guest named where we manage no homes yet. Told plainly, never dropped. */
+  otherArea?: string;
   /** Upper nightly budget in Thai baht. */
   maxNightlyThb?: number;
   needs: StayNeed[];
@@ -62,9 +66,28 @@ export function normalizeBrief(raw: unknown): StayBrief {
   if (nights) brief.nights = nights;
   if (r.kind === 'villa' || r.kind === 'apartment') brief.kind = r.kind;
   if (STAY_AREAS.includes(r.area as StayArea)) brief.area = r.area as StayArea;
+  else {
+    const other = typeof r.otherArea === 'string' ? canonicalArea(r.otherArea) : '';
+    const known = phuketDistricts.find((id) => areaKey(id) === areaKey(other));
+    if (known && !ownArea(known)) brief.otherArea = known;
+  }
   if (Array.isArray(r.needs))
     brief.needs = [...new Set(r.needs.filter((n): n is StayNeed => STAY_NEEDS.includes(n as StayNeed)))];
   return brief;
+}
+
+/** Districts our own homes serve; Laguna and Cherngtalay are a few minutes from Bang Tao. */
+const ownArea = (id: string) => ['Laguna', 'Cherngtalay'].includes(id) || STAY_AREAS.includes(id as StayArea);
+
+/** The first other district named in free text, in any spelling the district dictionary knows. */
+function namedDistrict(text: string): string | undefined {
+  // Russian case endings the dictionary does not list: "в Камале", "на Патонге", "в Чалонге".
+  const s = canonicalArea(text.replace(/стар\S{1,3} город\S?|пхукет[\s-]?таун\S?/gi, 'Phuket Town').replace(/([а-яё]{3,})(е|у|ом|а)(?![а-яё])/gi, (all, stem) =>
+    [stem, stem + 'а'].find((form) => canonicalArea(form) !== form) ?? all));
+  return phuketDistricts
+    .map((id) => [s.search(new RegExp(`(?<![A-Za-z])${id}(?![A-Za-z])`)), id] as const)
+    .filter(([at, id]) => at >= 0 && !ownArea(id))
+    .sort((a, b) => a[0] - b[0])[0]?.[1];
 }
 
 const words: Record<string, number> = {
@@ -94,6 +117,7 @@ export function localBrief(text: string): StayBrief {
   if (/банг ?тао|бангтао|bang ?tao|лагун|laguna|чернгтал|cherngtal/.test(s)) raw.area = 'Bangtao';
   else if (/най ?янг|nai ?yang|аэропорт|airport/.test(s)) raw.area = 'Nai Yang';
   else if (/лаян|layan/.test(s)) raw.area = 'Layan';
+  else raw.otherArea = namedDistrict(text);
   const budget = s.match(/(\d[\d\s.,]{2,})\s?(?:бат|thb|฿|baht)/);
   if (budget) {
     const value = Number(budget[1].replace(/[\s.,]/g, ''));
@@ -203,6 +227,7 @@ export function describeBrief(brief: StayBrief, lang: 'ru' | 'en'): string[] {
   if (brief.bedrooms) out.push(ru ? `Спален: от ${brief.bedrooms}` : `Bedrooms: ${brief.bedrooms}+`);
   if (brief.kind) out.push(brief.kind === 'villa' ? (ru ? 'Вилла' : 'Villa') : ru ? 'Квартира' : 'Apartment');
   if (brief.area) out.push(ru ? `Район: ${areaRu[brief.area]}` : `Area: ${brief.area}`);
+  if (brief.otherArea) out.push((ru ? 'Район: ' : 'Area: ') + areaLabel(brief.otherArea, (r, e) => (ru ? r : e)));
   if (brief.maxNightlyThb)
     out.push(
       ru

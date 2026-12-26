@@ -197,13 +197,25 @@ function subscribeQueues(uid: string, isAdmin: boolean, set: OpsSetters, db: Fir
 
   if (set.notifications) {
     const notes = set.notifications;
-    unsubs.push(
-      onSnapshot(
+    let stop: Unsubscribe = () => {}, timer: ReturnType<typeof setTimeout> | undefined, delay = 4000, closed = false;
+    const listen = () => {
+      stop = onSnapshot(
         query(collection(db, 'users', uid, 'notifications'), orderBy('createdAt', 'desc'), limit(30)),
-        (snap) => notes(snap.docs.map((d) => ({ id: d.id, read: false, ...(d.data() as any) }))),
-        () => notes([])
-      )
-    );
+        (snap) => {
+          delay = 4000;
+          notes(snap.docs.map((d) => ({ id: d.id, read: false, ...(d.data() as any) })));
+        },
+        (error) => {
+          // An outage must not look like an empty inbox: keep what is shown and listen again.
+          if (closed) return;
+          if (error.code === 'permission-denied' || error.code === 'unauthenticated') return notes([]);
+          timer = setTimeout(listen, delay);
+          delay = Math.min(60000, delay * 2);
+        }
+      );
+    };
+    listen();
+    unsubs.push(() => { closed = true; clearTimeout(timer); stop(); });
   }
   return () => unsubs.forEach((u) => u());
 }

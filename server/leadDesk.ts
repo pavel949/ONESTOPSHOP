@@ -149,6 +149,26 @@ export async function telegramNotice(db: Firestore, id: string, isNew: boolean) 
 export const bot = (method: string, body: unknown) => fetch(`https://api.telegram.org/bot${process.env.RESORT_TELEGRAM_TOKEN}/${method}`, {
   method: 'POST', redirect: 'error', headers: {'content-type': 'application/json'}, body: JSON.stringify(body), signal: AbortSignal.timeout(8000),
 }).then(async r => r.ok && (await r.json())?.ok === true).catch(() => false)
+/** Groups the bot was added to or can read, so nobody has to dig an id out of a raw Telegram answer. null: Telegram refused. */
+export async function telegramGroups(): Promise<{id: string; title: string}[] | null> {
+  const answer = await fetch(`https://api.telegram.org/bot${process.env.RESORT_TELEGRAM_TOKEN}/getUpdates`, {
+    method: 'POST', redirect: 'error', headers: {'content-type': 'application/json'},
+    body: JSON.stringify({allowed_updates: ['message', 'my_chat_member']}), signal: AbortSignal.timeout(8000),
+  }).then(r => r.ok ? r.json() : null).catch(() => null)
+  if (answer?.ok !== true || !Array.isArray(answer.result)) return null
+  const groups = new Map<string, string>()
+  for (const update of answer.result) {
+    const message = update?.message, chat = message?.chat ?? update?.my_chat_member?.chat
+    if (chat?.type !== 'group' && chat?.type !== 'supergroup') continue
+    groups.set(String(chat.id), String(chat.title || chat.id).slice(0, 120))
+    // Telegram gives a group a new id when it becomes a supergroup; the old one stops receiving messages.
+    if (message?.migrate_to_chat_id) {
+      groups.delete(String(chat.id))
+      groups.set(String(message.migrate_to_chat_id), String(chat.title || '').slice(0, 120))
+    }
+  }
+  return Array.from(groups, ([id, title]) => ({id, title}))
+}
 export const telegramReady = () => !!(process.env.RESORT_TELEGRAM_TOKEN && process.env.RESORT_TELEGRAM_CHAT)
 export const emailReady = () => !!(process.env.BREVO_API_KEY && process.env.RESORT_MAIL_FROM)
 export const sendDeskEmail = (emails: string[], subject: string, textContent: string) => fetch('https://api.brevo.com/v3/smtp/email', {
@@ -297,6 +317,11 @@ export function registerLeadDesk(app: Express, deps: {
       })
       cache.delete(db)
       return ok ? res.json({ok: true}) : res.sendStatus(409)
+    }
+    if (action === 'telegram-groups') {
+      if (!process.env.RESORT_TELEGRAM_TOKEN) return res.sendStatus(422)
+      const groups = await telegramGroups()
+      return groups ? res.json({groups}) : res.sendStatus(502)
     }
     if (action === 'telegram') {
       let url = ''

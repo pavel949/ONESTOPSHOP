@@ -1,6 +1,9 @@
 import {createHash} from 'node:crypto'
 import type {Express, Request} from 'express'
 import {FieldValue, Timestamp, type DocumentData, type Firestore, type Query} from 'firebase-admin/firestore'
+import {calendarResponse} from '../src/domain/commissionLedger'
+import {needsCalendarReview} from '../src/domain/financialSummary'
+import {workingDue} from '../src/domain/leadDesk'
 import {bot, consoleLink, deskSettings, emailReady, leadKey, reconcilePurchases, sendDeskEmail, syncPurchase, telegramReady, buttonsReady} from './leadDesk'
 
 /**
@@ -9,7 +12,7 @@ import {bot, consoleLink, deskSettings, emailReady, leadKey, reconcilePurchases,
  * derived from the event, so restarts and parallel instances never send the same alert twice.
  * Texts never carry a guest's name, contact, address or message.
  */
-export type AlertKind = 'sos' | 'booking' | 'service' | 'paid' | 'message' | 'purchase' | 'direct' | 'dispute' | 'review' | 'test'
+export type AlertKind = 'sos' | 'booking' | 'service' | 'paid' | 'message' | 'purchase' | 'direct' | 'dispute' | 'late' | 'review' | 'test'
 type Alert = {
   key: string; kind: AlertKind; ref: string; desk: string; focus: string; destinationId: string; detail: string
   state: 'pending' | 'accepted' | 'closed' | 'sent' | 'failed'
@@ -24,6 +27,7 @@ const titles: Record<AlertKind, [string, string]> = {
   purchase: ['Запрос на покупку недвижимости', 'Property purchase request'],
   direct: ['Новый заказ с оплатой поставщику', 'New order paid to the supplier'],
   dispute: ['Спор ждёт вашего решения', 'A dispute needs your decision'],
+  late: ['Гость ждёт: поставщик не ответил в срок', 'A guest is waiting: the supplier missed the deadline'],
   review: ['Ждут проверки', 'Waiting for review'],
   test: ['Проверка уведомлений', 'Test alert'],
 }
@@ -32,11 +36,13 @@ const alerts = (db: Firestore) => db.collection('ownerAlerts')
 const keyOf = (value: string) => createHash('sha256').update(value).digest('hex').slice(0, 24)
 const safeId = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{1,160}$/.test(v)
 
-type NewAlert = {kind: AlertKind; ref: string; desk: string; focus?: string; destinationId?: unknown; detail?: string; bell?: boolean; once?: string}
+type NewAlert = {kind: AlertKind; ref: string; desk: string; focus?: string; destinationId?: unknown; detail?: string; bell?: boolean; once?: string
+  /** Moment of the first message. Until then the alert only waits, and it closes itself if the reason is gone. */
+  due?: number}
 export async function queueAlert(db: Firestore, owner: () => Promise<string>, a: NewAlert, now = Date.now()) {
   const key = keyOf(a.kind + ':' + (a.once ?? a.ref))
   const row: Alert = {key, kind: a.kind, ref: a.ref, desk: a.desk, focus: a.focus ?? a.ref, destinationId: safeId(a.destinationId) ? a.destinationId : '',
-    detail: (a.detail ?? '').slice(0, 120), state: 'pending', createdAt: now, nextAt: now, level: 0, attempt: 0,
+    detail: (a.detail ?? '').slice(0, 120), state: 'pending', createdAt: a.due ?? now, nextAt: a.due ?? now, level: 0, attempt: 0,
     telegram: false, email: false, bell: a.bell === false}
   try { await alerts(db).doc(key).create(row) } catch (error) {
     if ((error as {code?: number}).code === 6) return false
@@ -50,6 +56,17 @@ export async function queueAlert(db: Firestore, owner: () => Promise<string>, a:
 export const sosNext = (createdAt: number, level: number, now: number) =>
   now - createdAt >= DAY ? null : now + (level < 12 ? 5 : 30) * MIN
 
+/** Whether a request still has no answer from the supplier. Bookings and direct orders have ids of their own. */
+const waiting = (path: string, row: DocumentData | undefined) => !!row && (path.startsWith('bookings/')
+  ? needsCalendarReview(row as never) && !row.calendarDecision : row.status === 'requested')
+/** The promised reply time, moved to opening hours: a reminder at 3 a.m. helps nobody. */
+async function lateAlert(db: Firestore, path: string, row: DocumentData, base: NewAlert, created: number): Promise<NewAlert[]> {
+  if (!waiting(path, row) || !Number.isFinite(created)) return []
+  const {hours} = calendarResponse(row as never, undefined, created)
+  return [{...base, kind: 'late', once: path, bell: true, due: workingDue(created + hours * 60 * MIN, 0, await deskSettings(db)),
+    detail: lines(`Ждём ответа дольше ${hours} ч`, base.detail)}]
+}
+
 async function deliver(db: Firestore, key: string, owner: () => Promise<string>, now: number) {
   const ref = alerts(db).doc(key)
   // The claim moves nextAt forward, so a second instance cannot send the same step.
@@ -59,6 +76,10 @@ async function deliver(db: Firestore, key: string, owner: () => Promise<string>,
     if (row.kind === 'sos') {
       const sos = await tx.get(db.doc('emergencyRequests/' + row.ref))
       if (!sos.exists || sos.get('status') !== 'new') { tx.update(ref, {state: 'closed', nextAt: FieldValue.delete()}); return }
+    }
+    if (row.kind === 'late') {
+      const path = (row.desk === 'finance' ? 'directOrders/' : 'bookings/') + row.ref
+      if (!waiting(path, (await tx.get(db.doc(path))).data())) { tx.update(ref, {state: 'closed', nextAt: FieldValue.delete()}); return }
     }
     tx.update(ref, {nextAt: now + 2 * MIN, attempt: row.attempt + 1})
     return row
@@ -140,15 +161,18 @@ const lines = (...parts: unknown[]) => parts.filter(p => typeof p === 'string' &
 const sosWords: Record<string, string> = {critical: 'критично', high: 'срочно', standard: 'обычная срочность',
   medical: 'медицина', legal: 'юрист, полиция, миграция', property_emergency: 'авария в доме', airport_crisis: 'аэропорт и граница'}
 
-type Source = {query: (since: Date) => Query; alert: (id: string, row: DocumentData, uid: string, db: Firestore) => Promise<NewAlert | undefined> | NewAlert | undefined}
+type Source = {query: (since: Date) => Query; alert: (id: string, row: DocumentData, uid: string, db: Firestore) => Promise<NewAlert | NewAlert[] | undefined> | NewAlert | NewAlert[] | undefined}
 export const sources = (db: Firestore): Record<string, Source> => {
   const recent = (name: string, field = 'createdAt') => (since: Date) => db.collection(name).where(field, '>=', Timestamp.fromDate(since))
   return {
     sos: {query: recent('emergencyRequests'), alert: (id, r) => r.status === 'new' ? {kind: 'sos', ref: id, desk: 'dispatch', destinationId: r.destinationId,
       detail: lines(sosWords[r.urgency], sosWords[r.category])} : undefined},
-    booking: {query: recent('bookings'), alert: (id, r, uid) => r.userId === uid || r.directOrderId || r.status === 'cancelled' ? undefined
-      : {kind: 'booking', ref: id, desk: 'owner', destinationId: r.destinationId, bell: r.stayOwnerId !== uid,
-        detail: lines(r.stayTitle, r.checkInDate && 'заезд ' + r.checkInDate, usd(r.totalAmount))}},
+    booking: {query: recent('bookings'), alert: async (id, r, uid, store) => {
+      if (r.userId === uid || r.directOrderId || r.status === 'cancelled') return
+      const a: NewAlert = {kind: 'booking', ref: id, desk: 'owner', destinationId: r.destinationId, bell: r.stayOwnerId !== uid,
+        detail: lines(r.stayTitle, r.checkInDate && 'заезд ' + r.checkInDate, usd(r.totalAmount))}
+      return [a, ...await lateAlert(store, 'bookings/' + id, r, a, r.createdAt?.toMillis?.())]
+    }},
     service: {query: recent('serviceTickets'), alert: (id, r, uid) => r.userId === uid || r.status === 'cancelled' ? undefined
       : {kind: 'service', ref: id, desk: 'provider', destinationId: r.destinationId, detail: lines(r.providerName, r.dateScheduled, usd(r.price))}},
     // A request to buy also waits in the same queue as every other request, with the same clock.
@@ -158,8 +182,11 @@ export const sources = (db: Firestore): Record<string, Source> => {
         : {kind: 'purchase', ref: id, desk: 'developers', destinationId: r.destinationId, detail: lines(r.propertyTitle, usd(r.customBudget))}
     }},
     // directOrders keep createdAt as an ISO string.
-    direct: {query: since => db.collection('directOrders').where('createdAt', '>=', since.toISOString()), alert: (id, r, uid) => r.buyerId === uid ? undefined
-      : {kind: 'direct', ref: id, desk: 'finance', destinationId: r.destinationId, detail: lines(r.title, r.date, usd(r.amountUsd))}},
+    direct: {query: since => db.collection('directOrders').where('createdAt', '>=', since.toISOString()), alert: async (id, r, uid, store) => {
+      if (r.buyerId === uid) return
+      const a: NewAlert = {kind: 'direct', ref: id, desk: 'finance', destinationId: r.destinationId, detail: lines(r.title, r.date, usd(r.amountUsd))}
+      return [a, ...await lateAlert(store, 'directOrders/' + id, r, a, Date.parse(r.createdAt))]
+    }},
     // One payment may cover several invoices, so it is one alert.
     paid: {query: recent('paymentSessions', 'paidAt'), alert: async (id, r, uid, store) => {
       if (r.status !== 'paid') return
@@ -189,7 +216,7 @@ export async function startOwnerAlerts(db: Firestore, owner: () => Promise<strin
         if (change.type === 'removed') continue
         void (async () => {
           const alert = await source.alert(change.doc.id, change.doc.data(), await owner(), db)
-          if (alert) await queueAlert(db, owner, alert)
+          for (const one of [alert ?? []].flat()) await queueAlert(db, owner, one)
         })().catch(() => console.warn('[owner alerts] event pending: ' + name))
       }
     }, () => {

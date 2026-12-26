@@ -3742,7 +3742,7 @@ export async function createCustomerEnquiry(params: {
       updatedAt: serverTimestamp(),
     });
     pending.complete();
-    track('enquiry_submit', { kind: 'enquiry' });
+    track('enquiry_submit', { kind: params.enquiryType, destination: params.destinationId });
     return enquiryId;
   } catch (err) {
     // Firestore rules reject replacement of createdAt and messages. Confirm the
