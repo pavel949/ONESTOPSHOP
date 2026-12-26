@@ -23,13 +23,16 @@ function extract(file, names, scope) {
 }
 
 test('OSS-02 empty search opens categories and one letter triggers hint and focus',()=>{
+  for (const showcase of [false, true])
   for (const query of ['', '  ', 'a', ' я ']) {
-    let hint, focused, menu;
+    let hint, focused, menu, step;
     extract('FirstScreenConcierge',['handleSubmitSearch'],{
-      marketMode:'all',multi:false,query,showMenu:v=>menu=v,setHint:v=>hint=v,
+      marketMode:'all',multi:false,query,showcase,intent:'stay',matchedSosTopics:[],submitStep:v=>step=v,showMenu:v=>menu=v,setHint:v=>hint=v,
       document:{getElementById:id=>({focus:()=>focused=id})},
     })({preventDefault(){}});
-    assert.equal(menu,query.trim()?undefined:true);
+    // The Phuket home answers an empty search with its open step: all homes, not a menu.
+    assert.equal(menu,showcase||query.trim()?undefined:true);
+    assert.equal(step,showcase&&!query.trim()?'':undefined);
     if(!query.trim()){assert.equal(hint,undefined);continue}
     assert.equal(hint,true);
     assert.equal(focused,'hero-search-query');

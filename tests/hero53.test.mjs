@@ -40,14 +40,18 @@ for(const marketMode of ['all','rent','experiences','services','buy','situations
     const draft=structuredClone({...criteria,marketMode});
     const html=render(Hero,{initialSearch:draft,destinations:[]});
     assert.match(html,/<input[^>]*id="hero-search-query"[^>]*value="Test"/);
-    assert.equal((html.match(/type="date"/g)||[]).length,marketMode==='experiences'?1:marketMode==='rent'?2:0);
-    // All keeps the query and displays grouped results, without imposing a
-    // rental party or a date range on unrelated marketplaces.
+    assert.equal((html.match(/type="date"/g)||[]).length,marketMode==='experiences'?1:['rent','all'].includes(marketMode)?2:0);
+    // The home asks for dates and guests only in its stay step; buying, asking
+    // and reading never carry a rental party or a date range.
     if(marketMode==='all'){
-      assert.doesNotMatch(html,/id="hero-guests"|value="2032-02-28"|value="2032-03-02"/);
       assert.match(html,/id="all-results"[^>]*tabindex="-1"/i);
+      for(const step of ['buy','ask','read']){
+        const other=render(Hero,{initialSearch:{...draft,step},destinations:[]});
+        assert.match(other,/<input[^>]*id="hero-search-query"[^>]*value="Test"/);
+        assert.doesNotMatch(other,/id="hero-guests"|value="2032-02-28"|value="2032-03-02"/);
+      }
     }
-    if(['rent','experiences'].includes(marketMode)){
+    if(['rent','experiences','all'].includes(marketMode)){
       assert.ok(html.includes('value="2032-02-28"'));
       assert.match(html,/<option value="4" selected=""/);
     }

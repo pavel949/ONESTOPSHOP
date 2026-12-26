@@ -22,6 +22,8 @@ type Props = {
   busy?: boolean;
   wide?: boolean;
   hero?: boolean;
+  /** One row inside the home search: no box around each field. */
+  strip?: boolean;
 };
 const day = 86400000;
 export function StayFields({
@@ -42,6 +44,7 @@ export function StayFields({
   busy,
   wide,
   hero,
+  strip,
 }: Props) {
   const {locale}=useLanguage()
   const [choosing,choose]=useState(false)
@@ -57,7 +60,7 @@ export function StayFields({
   }
   function display(value:string){
     const date=new Date(value+'T12:00:00')
-    return isNaN(+date)?t('Выбрать','Select'):date.toLocaleDateString(locale,{day:'2-digit',month:'short',year:'numeric',calendar:'gregory'})
+    return isNaN(+date)?t('Выбрать','Select'):date.toLocaleDateString(locale,strip?{day:'numeric',month:'short',calendar:'gregory'}:{day:'2-digit',month:'short',year:'numeric',calendar:'gregory'})
   }
   const add = (n: number) =>
     new Date(Date.parse(from) + day * n).toISOString().slice(0, 10);
@@ -73,9 +76,12 @@ export function StayFields({
     : validStart && maxNights && nights>maxNights ? t("Максимум ночей","Maximum nights")+" · "+maxNights
     : "";
   const valid = validStart && nights > 0 && (!maxNights || nights <= maxNights);
-  const input =
-    "w-full min-w-0 max-w-full bg-field border border-line rounded-ctl min-h-11 px-3 text-sm font-medium text-ink focus:ring-2 focus:ring-ocean";
-  const label = "min-w-0 grid gap-1.5 text-xs font-semibold text-muted";
+  const input = strip
+    ? "w-full min-w-0 max-w-full min-h-7 bg-transparent rounded text-base font-medium text-ink focus:ring-2 focus:ring-ocean"
+    : "w-full min-w-0 max-w-full bg-field border border-line rounded-ctl min-h-11 px-3 text-sm font-medium text-ink focus:ring-2 focus:ring-ocean";
+  const label = strip
+    ? "min-w-0 grid content-center px-3 text-xs font-medium text-muted"
+    : "min-w-0 grid gap-1.5 text-xs font-semibold text-muted";
   const attrs = { form, disabled: busy, required: true };
   function count(
     title: string,
@@ -91,7 +97,7 @@ export function StayFields({
           <select
             className={input}
             {...attrs}
-            id={hero ? "hero-guests" : undefined}
+            id={hero || strip ? "hero-guests" : undefined}
             value={value}
             onChange={(e) => set(e.target.value)}
           >
@@ -128,8 +134,10 @@ export function StayFields({
       onClickCapture={openCalendar}
       onKeyDownCapture={openCalendar}
       className={
-        "grid gap-3 min-w-0 " +
-        (hero
+        "grid min-w-0 " + (strip ? "" : "gap-3 ") +
+        (strip
+          ? "grid-cols-[1fr_1fr_5rem] divide-x divide-line border-t border-line pt-2 lg:border-t-0 lg:border-l lg:pt-0"
+          : hero
           ? "intro-extra grid-cols-1 sm:grid-cols-2 md:col-span-2 xl:col-span-5 xl:grid-cols-[1fr_1fr_5rem]"
           : wide
             ? "grid-cols-2 md:grid-cols-4"
@@ -189,7 +197,9 @@ export function StayFields({
       <div
         aria-live="polite"
         className={
-          (hero
+          (strip
+            ? (issue ? "col-span-full px-3 pt-2 text-sm text-danger" : "sr-only")
+            : hero
             ? "self-end rounded-ctl bg-mist text-xs font-medium text-muted px-3 py-2.5 " + (issue || invalidParty ? "sm:col-span-full" : "xl:hidden sm:col-span-full")
             : "self-end rounded-ctl bg-mist text-sm px-3 py-2.5 ") +
           (onChildren ? "col-span-full" : "")
