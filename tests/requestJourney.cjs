@@ -73,9 +73,19 @@ const input=table?p.locator('[data-place-request=table] input[type=time]'):p.loc
 await input.waitFor()
  if(i!==2||service){
  await input.fill('TEST77')
- const draft=p.locator(service?'[role=dialog]':'details[data-assistance][open]').locator('a[href*="wa.me"]').first()
+ const draft=p.locator(service?'[role=dialog]':'[data-assistance] dialog[open]').locator('a[href*="wa.me"]').first()
  await draft.waitFor()
  assert(decodeURIComponent(await draft.getAttribute('href')).includes('TEST77'))
+ if(!service){
+ // The window fits the phone, and closing it by mistake keeps what the guest typed.
+ const ask=p.locator('[data-assistance] dialog[open]')
+ assert.equal(await ask.evaluate(d=>d.scrollWidth),width)
+ await ask.getByRole('button',{name:'Закрыть',exact:true}).tap()
+ await ask.waitFor({state:'detached'})
+ await p.getByText(trigger,{exact:true}).first().tap()
+ await input.waitFor()
+ assert.equal(await input.inputValue(),'TEST77')
+ }
  }
  }
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)

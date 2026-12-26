@@ -32,7 +32,7 @@ try {
       await open('experiences');
       await p.getByLabel('Поиск впечатлений',{exact:true}).fill(trip?'Рача-Яй':'QA89 unique');
       const panel=p.locator(trip?'[data-trip=hkt_trip_diving] [data-assistance]':'[data-assistance]');
-      await panel.locator('summary').tap();
+      await panel.locator(trip?'button[data-offer-action]':'summary').tap();
       return panel;
     }
     const guest=await search();
