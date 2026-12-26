@@ -73,7 +73,8 @@ const input=table?p.locator('[data-place-request=table] input[type=time]'):p.loc
 await input.waitFor()
  if(i!==2||service){
  await input.fill('TEST77')
- const draft=p.locator(service?'[role=dialog]':'details[data-assistance][open]').locator('a[href*="wa.me"]').first()
+ // A card's own request now opens in a dialog; a page-level request still expands in place.
+ const draft=p.locator(service?'[role=dialog]':'[data-assistance] dialog[open], details[data-assistance][open]').locator('a[href*="wa.me"]').first()
  await draft.waitFor()
  assert(decodeURIComponent(await draft.getAttribute('href')).includes('TEST77'))
  }
