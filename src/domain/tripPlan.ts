@@ -210,13 +210,6 @@ export function readLocalTrip(destination: string, today: string): LocalTrip | n
     return { ...cleanTrip(value, today), own: cleanOwn(value?.own) };
   } catch { return null; }
 }
-// An editorial event is a personal checklist item, never a booking or a cart line.
-export function appendEventToTrip(trip:LocalTrip,eventId:string,title:string):LocalTrip|null {
-  const itemTitle=title.trim().slice(0,200);
-  if(!itemTitle||!eventId||trip.own.length>=30&&!trip.own.some(x=>x.id===eventId||x.title===itemTitle))return null;
-  if(trip.own.some(x=>x.id===eventId||x.title===itemTitle))return trip;
-  return {...trip,own:[...trip.own,{id:eventId,title:itemTitle,done:false}]};
-}
 export function writeLocalTrip(destination: string, trip: LocalTrip | null) {
   try {
     if (trip) localStorage.setItem(key(destination), JSON.stringify(trip));

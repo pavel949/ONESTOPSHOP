@@ -1,19 +1,17 @@
 import { useGuides } from '../services/guidesLive';
 import {editionTrip, withEditionTrip} from '../domain/editionTrip';
-import React, {useState, useEffect, useRef, lazy, Suspense} from 'react';
+import React, {useState, useEffect, useRef} from 'react';
 import {Archive, ArrowRight, Bookmark, SlidersHorizontal, MapPin} from 'lucide-react';
 import {lifestyleGuides} from '../domain/lifestyleGuides';
-import {editionDay, editionFilters, editionHref, eventHref, eventCategories, eventStartKey, formats, guideItem, isArticle, matchItem,
+import {editionDay, editionFilters, editionHref, formats, guideItem, isArticle, matchItem,
   readableDate, routeState, sectionIds, sections, storyItem, withinPeriod, type Item, type Section} from '../domain/edition';
 import {editionAction, sensitiveArticle, rememberStory, restoreStory, savedItems, savedKey} from '../domain/editionActions';
 import {safeLifestyleUrl, type LifestyleArticle} from '../domain/lifestyle';
-import {EventSubmission} from './LifestyleEventIntake';
 import EditionSearchResults from './EditionSearchResults';
-import {areaChoices, phuketDistricts} from '../domain/areaNames';
+import {areaChoices} from '../domain/areaNames';
 import LifestyleArticlePage, {type EditionProps, SaveStory} from './LifestyleArticlePage';
 import {LifestylePublishedIssues} from './LifestyleIssueDesk';
 
-const EventMap=lazy(()=>import('./LifestyleEventMap'));
 type Books={saved:string[];toggle:(key:string,article?:LifestyleArticle)=>void};
 
 export default function LifestyleReader(props:EditionProps) {
@@ -49,7 +47,6 @@ function responsiveLabel(full:string,short:string){
 function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
   const {params,topic,archive}=routeState(location.pathname,location.search);
   const filters=editionFilters(params);
-  const events=topic==='events'&&!archive;
   const bookmarks=filters.has('saved');
   const list=archive||!!topic||!!filters.size;
   const day=editionDay(destination);
@@ -58,7 +55,6 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
   const [next,setNext]=useState<string|null>(null);
   const [request,setRequest]=useState({cursor:''});
   const [status,setStatus]=useState<'loading'|'failed'|'ready'>('loading');
-  const [showMap,setShowMap]=useState(false);
   const [showFilters,setShowFilters]=useState(false);
   const restored=useRef(false);
   const topicRail=useRef<HTMLDivElement>(null);
@@ -77,7 +73,7 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
   const archived=t('Архив','Archive');
   const savedTitle=t('Сохранено','Saved');
   const query=filters.get('q');
-  const label=(s:string)=>s==='events'?t('Афиша событий','Events calendar'):sectionIds.includes(s as Section)?sections[s as Section][idx]:s;
+  const label=(s:string)=>sectionIds.includes(s as Section)?sections[s as Section][idx]:s;
   useEffect(()=>{
     editionAction(destination,'edition');
   },[destination]);
@@ -102,7 +98,7 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
       setStatus('ready');
     })().catch(()=>{if(!signal.aborted)setStatus('failed')});
     return ()=>controller.abort();
-  },[destination,locale,archive,request,topic,filters.toString()]);
+  },[destination,locale,archive,request,query]);
   useEffect(()=>{
     if(status==='loading'||restored.current)return;
     const previous=history.state?.editionReturn;
@@ -112,14 +108,13 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
     const frame=requestAnimationFrame(()=>{restoreStory();restored.current=true});
     return ()=>cancelAnimationFrame(frame);
   },[status,next,stories]);
-  const guides=destination==='phuket'&&!archive&&!events?lifestyleGuides(locale,guideRows).map(guideItem):[];
+  const guides=destination==='phuket'&&!archive?lifestyleGuides(locale,guideRows).map(guideItem):[];
   const items=[...stories,...guides];
   const visible=items.filter(item=>(!bookmarks||saved.includes(item.key))&&matchItem(item,topic,filters,day,destination));
-  if(events)visible.sort((a,b)=>eventStartKey(a.article!)-eventStartKey(b.article!)||a.key.localeCompare(b.key));
   if(bookmarks)visible.sort((a,b)=>saved.indexOf(a.key)-saved.indexOf(b.key));
   const lead=visible.find(i=>i.image&&i.article&&!i.article.eventPast) || visible.find(i=>i.image) || visible[0];
   const checkedToday=lead?.article?.checkedAt===day;
-  const title=events?name+' · '+label('events'):query?(ru?'«'+query+'»':'“'+query+'”'):archive?archived:bookmarks?savedTitle:topic?label(topic):
+  const title=query?(ru?'«'+query+'»':'“'+query+'”'):archive?archived:bookmarks?savedTitle:topic?label(topic):
     checkedToday?name+t(' сегодня',' Today'):name;
   const compactDate=new Intl.DateTimeFormat(ru?'ru-RU':'en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
   const card=(i:Item,variant='tile')=>{
@@ -151,18 +146,10 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
           </div>
           <h2>{i.title}</h2>
           {variant!=='brief'&&<p>{i.summary}</p>}
-          {events&&a&&<div className="mt-2 flex flex-wrap gap-2 text-sm text-muted">
-            {a.venue&&<span>{a.venue}</span>}{i.area&&<span>{i.area}</span>}
-            {a.cost&&<span>{a.cost}</span>}
-            {(a.tags||[]).filter(tag=>Object.hasOwn(eventCategories,tag)).map(tag=>
-              <span key={tag}>{eventCategories[tag as keyof typeof eventCategories][idx]}</span>)}
-            {withinPeriod(i,'family',day,destination)&&<span>{t('С детьми','With kids')}</span>}
-            {withinPeriod(i,'free',day,destination)&&<span>{t('Бесплатно','Free')}</span>}
-          </div>}
           {a?.disclosure&&<small className="block mt-2">{a.disclosure}</small>}
         </div>
       </a>
-      {(lead||events)&&a?.mapUrl&&safeLifestyleUrl(a.mapUrl)&&!a.eventPast&&!sensitiveArticle(a)&&<a href={a.mapUrl}
+      {lead&&a?.mapUrl&&safeLifestyleUrl(a.mapUrl)&&!a.eventPast&&!sensitiveArticle(a)&&<a href={a.mapUrl}
         className="ed-map" target="_blank" rel="noopener noreferrer" onClick={()=>editionAction(destination,'map',a)}>
         <MapPin size={17}/>{t('Карта','Map')}</a>}
       <SaveStory saved={saved.includes(i.key)} toggle={()=>toggle(i.key,a)} lang={locale} compact/>
@@ -197,13 +184,8 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
   const timings:Record<string,string>={today:t('Сегодня','Today'),tomorrow:t('Завтра','Tomorrow'),weekend:t('В выходные','This weekend'),
     free:t('Бесплатно','Free'),family:t('С детьми','With kids'),indoor:t('В помещении','Indoors'),accessible:t('Безбарьерный доступ','Accessible'),reservation:t('По записи','Reservation required')};
   const audienceNames:Record<string,string>={family:t('Семьи','Families'),owner:t('Собственники','Owners'),resident:t('Жители','Residents'),visitor:t('Гости','Visitors')};
-  const areas=areaChoices([...items.map(i=>i.area),...(events&&destination==='phuket'?phuketDistricts:[])],t);
+  const areas=areaChoices(items.map(i=>i.area),t);
   const quick=Object.keys(timings).filter(k=>items.some(i=>withinPeriod(i,k,day,destination)));
-  const eventLink=(changes:Record<string,string>)=>{
-    const next=new URLSearchParams(params);
-    for(const [key,value] of Object.entries(changes)){if(value)next.set(key,value);else next.delete(key);}
-    return eventHref(destination,locale,next);
-  };
   const results=archive||topic||filters.size;
   const navTitle=t('Рубрики','Sections');
   const archiveHref=editionHref(destination,locale,'',trip,true);
@@ -220,42 +202,14 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
     </div>
     <nav aria-label={navTitle} className="ed-topics">
       <div ref={topicRail}>
-        <a href={eventHref(destination,locale,trip)} aria-current={events?'page':undefined}>{t('Афиша','Events')}</a>
         <a href={home} aria-label={all} aria-current={!list?'page':undefined}>{responsiveLabel(all,t('Все','All'))}</a>
         {sectionIds.map(s=><a key={s} href={editionHref(destination,locale,s,trip)} aria-label={label(s)}
           data-edition-topic={s} aria-current={s===topic?'page':undefined}>{responsiveLabel(label(s),shortTopics[s][idx])}</a>)}
       </div>
-      {!events&&<button className="ed-icon" aria-label={t('Фильтры','Filters')} aria-expanded={showFilters}
-        onClick={()=>setShowFilters(!showFilters)}><SlidersHorizontal size={19}/></button>}
+      <button className="ed-icon" aria-label={t('Фильтры','Filters')} aria-expanded={showFilters}
+        onClick={()=>setShowFilters(!showFilters)}><SlidersHorizontal size={19}/></button>
     </nav>
-    {events&&<section className="rounded-card border border-line p-4 mt-4 space-y-3" aria-label={t('Фильтры афиши','Event filters')}>
-      <nav className="flex flex-wrap gap-2" aria-label={t('Когда','When')}>
-        {['','today','tomorrow','weekend'].map(period=><a key={period} href={eventLink({when:period,eventDate:''})}
-          aria-current={!filters.has('eventDate')&&(filters.get('when')||'')===period?'page':undefined}
-          className={'min-h-11 inline-flex items-center rounded-ctl px-3 border border-line font-semibold text-sm '+(!filters.has('eventDate')&&(filters.get('when')||'')===period?'bg-brand text-white':'bg-white text-ink')}>
-          {period?timings[period]:t('Предстоящие','Upcoming')}</a>)}
-      </nav>
-      <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
-        <input type="hidden" name="lang" value={locale}/>
-        {Array.from(trip).map(([k,v])=><input key={k} type="hidden" name={k} value={v}/>)}
-        {['q','when','family','free','indoor'].filter(k=>filters.has(k)).map(k=><input key={k} type="hidden" name={k} value={filters.get(k)!}/>)}
-        <label className="flex flex-col gap-1 text-sm font-medium">{t('Дата','Date')}
-          <input type="date" name="eventDate" min={day} defaultValue={filters.get('eventDate')||''}
-            className="rounded-ctl bg-white border border-line p-2 min-h-11"/>
-        </label>
-        {option('area',t('Район','Area'),areas.map(([id])=>id),v=>areas.find(([id])=>id===v)?.[1]||v)}
-        {option('eventCategory',t('Категория','Category'),Object.keys(eventCategories),v=>eventCategories[v as keyof typeof eventCategories]?.[idx]||v)}
-        <button className="min-h-11 rounded-ctl bg-brand text-white font-semibold">{t('Применить','Apply')}</button>
-      </form>
-      <nav className="flex flex-wrap gap-2" aria-label={t('Особенности','Features')}>
-        {['family','free','indoor'].map(flag=><a key={flag} href={eventLink({[flag]:filters.has(flag)?'':'1'})}
-          aria-current={filters.has(flag)?'true':undefined}
-          className={'min-h-11 inline-flex items-center rounded-ctl px-3 border border-line text-sm font-semibold '+(filters.has(flag)?'bg-brand text-white':'bg-white text-ink')}>
-          {timings[flag]}</a>)}
-        <a className="ed-link min-h-11" href={eventHref(destination,locale,trip)}>{t('Сбросить','Reset')}</a>
-      </nav>
-    </section>}
-    {showFilters&&!events&&<form className="mt-4 rounded-card bg-mist p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+    {showFilters&&<form className="mt-4 rounded-card bg-mist p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
       <input type="hidden" name="lang" value={locale}/>
       {Array.from(trip).map(([k,v])=><input key={k} type="hidden" name={k} value={v}/>)}
       {['q','saved'].map(k=>filters.has(k)&&<input key={k} type="hidden" name={k} value={filters.get(k)!}/>)}
@@ -267,25 +221,20 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
     </form>}
     {list&&<div className="flex flex-wrap gap-x-4 items-center my-3 text-sm text-body">
       {status==='ready'&&!query&&<span>{t('Показано','Showing')} · {visible.length}</span>}
-      {!events&&Array.from(filters.entries()).filter(([k])=>!['q','saved'].includes(k)).map(([k,v])=>{
+      {Array.from(filters.entries()).filter(([k])=>!['q','saved'].includes(k)).map(([k,v])=>{
         const subset=new URLSearchParams(params);subset.delete(k);
         return <a key={k} href={editionHref(destination,locale,topic,subset,archive)} className="ed-link">
-          {k==='kind'?formats[v]?.[idx]||v:k==='when'?timings[v]:k==='audience'?audienceNames[v]||v:k==='eventCategory'?eventCategories[v as keyof typeof eventCategories]?.[idx]||v:['family','free','indoor'].includes(k)?timings[k]:v} ×</a>
+          {k==='kind'?formats[v]?.[idx]||v:k==='when'?timings[v]:k==='audience'?audienceNames[v]||v:v} ×</a>
       })}
       <a href={home} className="ed-link ml-auto">{t('К выпуску','Back to edition')} →</a>
     </div>}
-    {events&&<div className="flex gap-3 my-3">
-      <button className="ed-link min-h-11" aria-pressed={showMap} onClick={()=>setShowMap(!showMap)}><MapPin size={17}/>{showMap?t('Скрыть карту','Hide map'):t('События на карте','Events on map')}</button>
-    </div>}
-    {events&&showMap&&<Suspense fallback={<p role="status">{t('Загружаем карту…','Loading map…')}</p>}><EventMap items={visible} destination={destination} locale={locale}/></Suspense>}
     {query&&<EditionSearchResults items={visible} destination={destination} locale={locale} q={query}/>}
     {list?<div className="ed-grid">{visible.map(i=>card(i))}</div>:lead&&
       <div className="ed-splash">
         <div className="ed-lead">
           {card(lead,'cover')}
           <nav className="ed-quick" aria-label={t('Подобрать по планам','Choose a plan')}>
-            {<a href={eventHref(destination,locale,new URLSearchParams({...Object.fromEntries(trip),when:'today'}))}>{t('Афиша сегодня','Events today')}</a>}
-            {quick.filter(k=>k!=='today').slice(0,3).map(k=><a key={k} href={home+'&when='+k}>{timings[k]}</a>)}
+            {quick.slice(0,4).map(k=><a key={k} href={home+'&when='+k}>{timings[k]}</a>)}
             {destination==='phuket'&&<a href={editionHref(destination,locale,'areas',trip)}>{t('Выбрать район','Choose an area')} <ArrowRight size={15}/></a>}
           </nav>
         </div>
@@ -299,7 +248,7 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
       <button className="ed-link" onClick={()=>setRequest({...request})}>{t('Повторить','Retry')}</button>
     </div>:status==='loading'?<p className="py-4 text-muted" role="status">{t('Загружаем публикации…','Loading stories…')}</p>:
       !visible.length&&<p className="py-10 text-body" role="status">
-        {events?t('На выбранную дату и по этим фильтрам подтверждённых событий пока нет. Измените фильтры или дату.','No verified events match these dates and filters yet. Try another date or selection.'):bookmarks?t('Здесь появятся материалы, сохранённые на этом устройстве на русском языке.','Save English stories on this device to read them here.'):
+        {bookmarks?t('Здесь появятся материалы, сохранённые на этом устройстве на русском языке.','Save English stories on this device to read them here.'):
           next?t('В этой части выпуска совпадений нет.','No matches on this page.'):t('Материалов по этому запросу пока нет.','No stories match this selection yet.')}
       </p>}
     {!list&&groups.map(([title,items,link])=>items.length>0&&<section key={title} className="ed-section">
@@ -310,7 +259,6 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
       <div className="ed-grid">{items.slice(0,3).map(i=>card(i))}</div>
     </section>)}
     {list&&status==='ready'&&next&&<button className="ed-link mt-5" onClick={()=>setRequest({cursor:next})}>{t('Показать ещё','Load more')}</button>}
-    {events&&<EventSubmission destination={destination} locale={locale}/>}
     {!list&&status==='ready'&&<LifestylePublishedIssues destination={destination} locale={locale}/>}
   </>;
 }

@@ -4,7 +4,6 @@ import {ChevronRight} from 'lucide-react'
 import {useLanguage} from '../i18n'
 import {lifestyleArticleUrl,safeLifestyleUrl} from '../domain/lifestyle'
 import {usePublishedArticles} from './LifestyleSuggestions'
-import {eventHref,readableDate} from '../domain/edition'
 import {CardImage} from './CardImage'
 
 const reading = [
@@ -13,23 +12,6 @@ const reading = [
  ['phuket-rental-handover','Что проверить при заселении','Rental handover checklist'],
 ] as const
 
-export function HomeEventCalendar({dest}:{dest:'phuket'|'bali'}){
- const {t,lang}=useLanguage();
- const {articles,state}=usePublishedArticles(dest,3,'section=events&when=today');
- return <section className="space-y-2" data-home-events>
-   <nav className="rounded-card border border-line bg-field p-4 flex flex-wrap items-center gap-2" aria-label={t('Афиша','Events')}>
-     <h3 className="font-semibold text-ink mr-2">{t('Афиша событий','Events calendar')}</h3>
-     {([{when:'today',label:t('Сегодня','Today')},{when:'tomorrow',label:t('Завтра','Tomorrow')},{when:'weekend',label:t('Выходные','Weekend')},{when:'today',family:'1',label:t('Сегодня с детьми','Today with kids')}]).map(({label,...filter})=>
-       <a key={label} href={eventHref(dest,lang,new URLSearchParams(Object.entries(filter).filter(([,v])=>v!==undefined) as [string,string][]))} className="rounded-ctl border border-line px-3 min-h-11 inline-flex items-center font-semibold text-sm text-ocean hover:border-ocean">{label}</a>)}
-     <a href={eventHref(dest,lang)} className="text-sm font-semibold text-ocean inline-flex items-center min-h-11">{t('Все события','All events')} <ChevronRight size={16}/></a>
-   </nav>
-   {state==='ready'&&articles.length>0&&<div className="grid gap-2 sm:grid-cols-3">
-     {articles.map(a=><a key={a.id} href={lifestyleArticleUrl(a)} className="p-3 rounded-card border border-line bg-field hover:border-ocean break-words">
-       <h3 className="font-semibold text-ink">{a.title}</h3><p className="text-sm text-muted">{a.event?readableDate(a.event.startsAt,lang,dest):''} · {a.venue||a.area}</p>
-     </a>)}
-   </div>}
- </section>;
-}
 export default function DestinationDiscovery({dest,magazine}:{dest:'phuket'|'bali';magazine:string}){
  const {t,lang}=useLanguage()
  const {rows:guideRows}=useGuides()

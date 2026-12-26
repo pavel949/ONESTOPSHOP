@@ -6,11 +6,20 @@ normalizeTeamUrl();
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
-import {lazy,Suspense} from 'react';
+import {lazy,Suspense,type ComponentType} from 'react';
 import {lifestylePage} from './domain/lifestyle';
-const LifestyleEditorialDesk=lazy(()=>import('./components/LifestyleEditorialDesk'));
-const Lifestyle=lazy(()=>import('./components/Lifestyle'));
-const PlaceRequestPage=lazy(()=>import('./components/PlaceRequestPage'));
+import {devRetryUrl, retryImport} from './utils/staleVersion';
+const lazyRetry = <T extends ComponentType<any>>(load: () => Promise<{default: T}>, devPath: string) =>
+  lazy(() =>
+    retryImport(load, {
+      retryLoad: import.meta.env.DEV
+        ? attempt => import(/* @vite-ignore */ devRetryUrl(devPath, attempt))
+        : undefined,
+    }),
+  );
+const LifestyleEditorialDesk=lazyRetry(()=>import('./components/LifestyleEditorialDesk'),'/src/components/LifestyleEditorialDesk.tsx');
+const Lifestyle=lazyRetry(()=>import('./components/Lifestyle'),'/src/components/Lifestyle.tsx');
+const PlaceRequestPage=lazyRetry(()=>import('./components/PlaceRequestPage'),'/src/components/PlaceRequestPage.tsx');
 import ErrorBoundary from './components/ErrorBoundary.tsx';
 import { LanguageProvider } from './i18n.tsx';
 import { CurrencyProvider } from './currency.tsx';

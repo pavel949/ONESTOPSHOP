@@ -67,26 +67,7 @@ export function isArticle(value:unknown,destination:Destination,lang:Language):v
     [a.media,a.sources,a.audience,a.relatedCategories].every(Array.isArray));
 }
 
-// Event categories are editorial tags, not a parallel inventory or translated free text.
-export const eventCategories = {
-  'event:family':['Детям','Kids & family'],
-  'event:music':['Музыка и концерты','Music & concerts'],
-  'event:food':['Гастрономия','Food & drink'],
-  'event:market':['Ярмарки и рынки','Markets & fairs'],
-  'event:sport':['Спорт','Sport'],
-  'event:art':['Искусство и культура','Arts & culture'],
-  'event:workshop':['Мастер-классы','Workshops'],
-  'event:community':['Сообщество','Community'],
-  'event:nightlife':['Ночная жизнь','Nightlife'],
-} as const;
-export const eventFilters = ['eventDate','eventCategory','family','free','indoor'] as const;
-export const filterKeys = ['q','audience','area','kind','when','saved',...eventFilters] as const;
-export const validEventDay=(v:string)=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
-export const eventHref=(dest:Destination,lang:Language,filters=new URLSearchParams())=>editionHref(dest,lang,'events',filters);
-export function eventStartKey(a:LifestyleArticle) {
-  const start=a.event?.startsAt||'';
-  return Date.parse(start.length===10?start+'T00:00:00'+(a.destination==='phuket'?'+07:00':'+08:00'):start);
-}
+export const filterKeys = ['q','audience','area','kind','when','saved'] as const;
 export function editionFilters(params:URLSearchParams) {
   const result=new URLSearchParams();
   filterKeys.forEach(k=>{const value=params.get(k)?.trim(); if(value)result.set(k,value.slice(0,100))});
@@ -96,7 +77,7 @@ export function withinPeriod(item:Item, when:string, day:string, destination:Des
   if(!when)return true;
   const a=item.article;
   const tags=a?.tags?.map(t=>t.toLowerCase())||[];
-  if (when==='family')return tags.includes('family') || tags.includes('event:family') || !!a?.audience.some(v=>/^famil(y|ies)$/i.test(v)) || a?.topic==='family' || ['phuket-school-shortlist','phuket-kata-morning'].includes(item.guideId||'');
+  if (when==='family')return tags.includes('family') || !!a?.audience.some(v=>/^famil(y|ies)$/i.test(v)) || a?.topic==='family' || ['phuket-school-shortlist','phuket-kata-morning'].includes(item.guideId||'');
   if (['free','indoor','accessible','reservation'].includes(when))return tags.includes(when);
   const exactDate = /^\d{4}-\d{2}-\d{2}$/.test(when);
   if (!a?.event || a.eventPast || (!exactDate && !['weekend','today','tomorrow'].includes(when))) return false;
@@ -109,25 +90,13 @@ export function withinPeriod(item:Item, when:string, day:string, destination:Des
 }
 export function matchItem(item:Item, topic:string, params:URLSearchParams, day:string, destination:Destination) {
   const a=item.article;
-  if(topic==='events'){
-    if(a?.kind!=='event'||!a.event)return false;
-  }else if(topic && (sectionIds.includes(topic as Section)?item.section!==topic:a?.topic!==topic))return false;
-  if(eventFilters.some(k=>params.has(k)) && (a?.kind!=='event'||!a.event||a.eventPast))return false;
-  const date=params.get('eventDate');
-  if(date){
-    if(!validEventDay(date)||!withinPeriod(item,'today',date,destination))return false;
-  }
-  const category=params.get('eventCategory');
-  if(category&&(!Object.hasOwn(eventCategories,category)||!a?.tags?.includes(category)))return false;
-  for(const flag of ['family','free','indoor']){
-    if(params.has(flag)&&(params.get(flag)!=='1'||!withinPeriod(item,flag,day,destination)))return false;
-  }
+  if(topic && (sectionIds.includes(topic as Section)?item.section!==topic:a?.topic!==topic))return false;
   if(params.get('area') && areaKey(params.get('area')!)!==areaKey(item.area))return false;
   if(params.get('kind') && params.get('kind')!==(a?.kind||'guide'))return false;
   if(params.get('audience') && !a?.audience.includes(params.get('audience')!))return false;
   const q=params.get('q');
   if(q && !lifestyleRank(canonicalArea([item.title,item.summary,item.area,a?.body,a?.venue,a?.topic,...(a?.tags||[])].join(' ')),canonicalArea(q)))return false;
-  return withinPeriod(item,date?'':params.get('when')||'',day,destination);
+  return withinPeriod(item,params.get('when')||'',day,destination);
 }
 
 // Supplier URLs are chosen by the application. Editorial text can never supply a contact or a checkout URL.

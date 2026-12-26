@@ -22,7 +22,6 @@ import {
 } from '../domain/editorialWorkflow';
 import { deskButton, deskField, primaryButton, StoryEditor, StoryPreview } from './LifestyleStoryEditor';
 import LifestyleMediaDesk from './LifestyleMediaDesk';
-import {EventIntakeDesk} from './LifestyleEventIntake';
 import LifestyleIssueDesk from './LifestyleIssueDesk';
 
 const tabs = {
@@ -828,7 +827,6 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
         />
       ) : tab === 'events' ? (
         <section className="space-y-4">
-          {role==='admin'&&<EventIntakeDesk destination={destination} locale={lang} onDrafts={()=>void load()}/>}
           <button
             className={primaryButton}
             disabled={busy}

@@ -96,7 +96,7 @@ export default function Lifestyle({page}:{page:LifestylePageId}) {
     </header>
     <main className="edition-width">
       {!directGuide && <LifestyleReader destination={dest} locale={lang} setAlternates={setAlternates}/>}
-      {!slug&&topic!=='events'&&dest==='phuket'&&<>
+      {!slug&&dest==='phuket'&&<>
         {directGuide?<div className="py-5 max-w-3xl mx-auto">
           <a href={edition} className="inline-flex gap-2 items-center min-h-11 font-semibold text-brand"><ArrowLeft size={17}/>Phuket Lifestyle</a>
           <h1 className="sr-only">{t('Путеводитель по Пхукету','Phuket guide')}</h1>

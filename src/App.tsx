@@ -202,46 +202,64 @@ import {
   AdminKycReviewItem,
 } from './types';
 
+import { devRetryUrl, retryImport } from './utils/staleVersion';
+
+function lazyRetry<T extends React.ComponentType<any>>(
+  load: () => Promise<{ default: T }>,
+  devPath: string,
+  pick?: (mod: any) => T,
+) {
+  return lazy(() =>
+    retryImport(load, {
+      retryLoad: import.meta.env.DEV
+        ? attempt =>
+            import(/* @vite-ignore */ devRetryUrl(devPath, attempt)).then(m =>
+              pick ? { default: pick(m) } : m,
+            )
+        : undefined,
+    }),
+  );
+}
+
 // Below the fold on home, or only inside drawers that are lazy themselves.
-const DestinationDiscovery = lazy(() => import('./components/DestinationDiscovery'));
-const HomeEventCalendar=lazy(()=>import('./components/DestinationDiscovery').then(m=>({default:m.HomeEventCalendar})));
-const TripPlan = lazy(() => import('./components/TripPlan'));
+const DestinationDiscovery = lazyRetry(() => import('./components/DestinationDiscovery'), '/src/components/DestinationDiscovery.tsx');
+const TripPlan = lazyRetry(() => import('./components/TripPlan'), '/src/components/TripPlan.tsx');
 import type { TripChoice } from './components/TripPlan';
 import { enquirySteps, isTripTask, noteAsked, ownTask, stepOfCategory, tripDetails, tripTaskId, type StepLookup, type Trip } from './domain/tripPlan';
 import { serviceNode } from './domain/marketTree';
 import { destinationDay } from './domain/destinationClock';
-const StaffCalendar = lazy(() => import('./components/StaffCalendar').then(m => ({ default: m.StaffCalendar })));
-const AboutContent = lazy(() => import('./components/AboutContent').then(m => ({ default: m.AboutContent })));
-const Resolution = lazy(() => import('./components/Resolution'));
-const DemoMarket = lazy(() => import('./components/Showcase').then(m=>({default:m.DemoMarket})));
-const ReferenceImport = lazy(() => import('./components/ReferenceImport').then(m=>({default:m.ReferenceImport})));
-const OperatorTasks = lazy(()=>import('./components/BusinessTasks'))
-const EmployeeDesk = lazy(()=>import('./components/StaffAccess').then(m=>({default:m.EmployeeDesk})))
-const IslandLibrary = lazy(() => import('./components/IslandLibrary'));
-const OnboardingQuiz = lazy(() => import('./components/OnboardingQuiz'));
+const StaffCalendar = lazyRetry(() => import('./components/StaffCalendar').then(m => ({ default: m.StaffCalendar })), '/src/components/StaffCalendar.tsx', m => m.StaffCalendar);
+const AboutContent = lazyRetry(() => import('./components/AboutContent').then(m => ({ default: m.AboutContent })), '/src/components/AboutContent.tsx', m => m.AboutContent);
+const Resolution = lazyRetry(() => import('./components/Resolution'), '/src/components/Resolution.tsx');
+const DemoMarket = lazyRetry(() => import('./components/Showcase').then(m=>({default:m.DemoMarket})), '/src/components/Showcase.tsx', m => m.DemoMarket);
+const ReferenceImport = lazyRetry(() => import('./components/ReferenceImport').then(m=>({default:m.ReferenceImport})), '/src/components/ReferenceImport.tsx', m => m.ReferenceImport);
+const OperatorTasks = lazyRetry(()=>import('./components/BusinessTasks'), '/src/components/BusinessTasks.tsx');
+const EmployeeDesk = lazyRetry(()=>import('./components/StaffAccess').then(m=>({default:m.EmployeeDesk})), '/src/components/StaffAccess.tsx', m => m.EmployeeDesk);
+const IslandLibrary = lazyRetry(() => import('./components/IslandLibrary'), '/src/components/IslandLibrary.tsx');
+const OnboardingQuiz = lazyRetry(() => import('./components/OnboardingQuiz'), '/src/components/OnboardingQuiz.tsx');
 import FirstScreenConcierge, {
   QuickActionTarget,
   HeroSearchPayload,
 } from './components/FirstScreenConcierge';
-const RealEstateHub = lazy(() => import('./components/RealEstateHub'));
+const RealEstateHub = lazyRetry(() => import('./components/RealEstateHub'), '/src/components/RealEstateHub.tsx');
 import type { StudioUnitDraft } from './components/AdminPropertyStudioModal';
-const ExperiencesAndCatalog = lazy(() => import('./components/ExperiencesAndCatalog'));
-const LifePlan = lazy(() => import('./components/LifePlan'));
+const ExperiencesAndCatalog = lazyRetry(() => import('./components/ExperiencesAndCatalog'), '/src/components/ExperiencesAndCatalog.tsx');
+const LifePlan = lazyRetry(() => import('./components/LifePlan'), '/src/components/LifePlan.tsx');
 import type { ServicesFilterKey } from './components/ServicesMarketplace';
-const ServicesMarketplace = lazy(() => import('./components/ServicesMarketplace'));
+const ServicesMarketplace = lazyRetry(() => import('./components/ServicesMarketplace'), '/src/components/ServicesMarketplace.tsx');
 import { chapterOf, chapters, planNote, visibleSituations, type ChapterId, type HomesLink, type Situation } from './domain/situations';
 import { lifeHref } from './domain/lifeRoute';
 import { useSituations } from './services/situationsLive';
-const IslandLife = lazy(() => import('./components/IslandLife'));
-const InvestmentRealEstate = lazy(() => import('./components/InvestmentRealEstate'));
-const Consoles = lazy(() => import('./components/Consoles'));
-const CrmProfileHub = lazy(() => import('./components/CrmProfileHub'));
-const DestinationConfigLayer = lazy(() => import('./components/DestinationConfigLayer'));
-const GoogleDriveWorkspace = lazy(() => import('./components/GoogleDriveWorkspace'));
-const GeoKnowledgeSection = lazy(() => import('./components/GeoKnowledgeSection'));
+const IslandLife = lazyRetry(() => import('./components/IslandLife'), '/src/components/IslandLife.tsx');
+const InvestmentRealEstate = lazyRetry(() => import('./components/InvestmentRealEstate'), '/src/components/InvestmentRealEstate.tsx');
+const Consoles = lazyRetry(() => import('./components/Consoles'), '/src/components/Consoles.tsx');
+const CrmProfileHub = lazyRetry(() => import('./components/CrmProfileHub'), '/src/components/CrmProfileHub.tsx');
+const DestinationConfigLayer = lazyRetry(() => import('./components/DestinationConfigLayer'), '/src/components/DestinationConfigLayer.tsx');
+const GoogleDriveWorkspace = lazyRetry(() => import('./components/GoogleDriveWorkspace'), '/src/components/GoogleDriveWorkspace.tsx');
+const GeoKnowledgeSection = lazyRetry(() => import('./components/GeoKnowledgeSection'), '/src/components/GeoKnowledgeSection.tsx');
 import { HeaderCurrencySelect } from './components/HeaderCurrencySelect';
-const BecomePartnerPortal = lazy(() => import('./components/BecomePartnerPortal'));
-const TripBundleDrawer = lazy(() => import('./components/TripBundleDrawer'));
+const BecomePartnerPortal = lazyRetry(() => import('./components/BecomePartnerPortal'), '/src/components/BecomePartnerPortal.tsx');
+const TripBundleDrawer = lazyRetry(() => import('./components/TripBundleDrawer'), '/src/components/TripBundleDrawer.tsx');
 import { PromoSpotlightBand } from './components/MarketplaceTrustAndPromos';
 import { TripBundleProvider, useTripBundle } from './tripBundle';
 import {
@@ -3521,7 +3539,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         }}
                       />
 
-                      {(activeDestinationId==='phuket'||activeDestinationId==='bali')&&(homeMode==='all'||homeMode==='experiences')&&<Suspense fallback={null}><HomeEventCalendar dest={activeDestinationId}/></Suspense>}
                       <MarketplaceGrid>
                         {(!catalogError||preview)&&catalogNotice}
 

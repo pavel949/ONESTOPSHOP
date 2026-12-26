@@ -69,43 +69,6 @@ try {
   assert.equal((await request('/api/editorial/lifestyle/phuket/articles')).status, 401);
   assert.equal((await request('/api/editorial/lifestyle/phuket/articles', 'outsider')).status, 403);
   assert.equal((await request('/api/editorial/lifestyle/bali/articles', 'author')).status, 403);
-  const intakeBase='/api/editorial/lifestyle/phuket/event-intake';
-  async function eventRequest(path:string,actor:keyof typeof actors|undefined,method:string,body?:unknown){
-    return fetch(api+path,{method,headers:{...(actor?{Authorization:'Bearer '+credentials.get(actor)!.token}:{}),'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
-  }
-  const fixtureSource={name:'Acceptance fixture',url:'https://example.test/events',permission:'Synthetic test only',enabled:true};
-  const fixtureEvent={locale:'en',title:'Acceptance workshop '+stamp,summary:'Synthetic acceptance fixture',venue:'Test hall',area:'Bang Tao',startsAt:'2099-12-26T10:00:00+07:00',endsAt:'2099-12-26T11:00:00+07:00',url:'https://example.test/events/workshop',tags:['family','free','event:workshop']};
-  assert.equal((await eventRequest(intakeBase+'/sources/'+stamp,'outsider','PUT',fixtureSource)).status,403);
-  assert.equal((await eventRequest(intakeBase+'/sources/'+stamp,'boss','PUT',fixtureSource)).status,200);
-  assert.equal((await eventRequest('/api/lifestyle/phuket/event-submissions',undefined,'POST',fixtureEvent)).status,401);
-  const submitted=await eventRequest('/api/lifestyle/phuket/event-submissions','outsider','POST',fixtureEvent);
-  assert.equal(submitted.status,200);
-  const sid=(await submitted.json()).id;
-  assert.equal((await eventRequest(intakeBase+'/submissions','outsider','GET')).status,403);
-  assert.equal((await eventRequest(intakeBase+'/submissions/'+sid,'boss','POST',{action:'accept'})).status,200);
-  const dup=await eventRequest(intakeBase+'/import','boss','POST',{sourceId:stamp,events:[fixtureEvent]});
-  assert.equal(dup.status,200);const imported=(await dup.json()).results[0];assert.equal(imported.status,'existing');
-  const unpublished=await request('/api/lifestyle/phuket/articles?lang=en&section=events&eventDate=2099-12-26&q='+stamp);
-  assert.equal((await unpublished.json()).articles.length,0);
-  const eventDraft=(await db.doc('lifestyleBooks/phuket/drafts/'+imported.id).get()).data()!;
-  const publication=await request('/api/editorial/lifestyle/phuket/articles/'+imported.id,'boss',{
-    expectedRevision:1,action:'publish',content:{...eventDraft.content,checkedAt:new Date(Date.now()+7*3600000).toISOString().slice(0,10)}});
-  assert.equal(publication.status,200,await publication.text());
-  const upcoming=await request('/api/lifestyle/phuket/articles?lang=en&section=events&eventDate=2099-12-26&family=1&free=1&eventCategory=event%3Aworkshop');
-  assert.equal(upcoming.status,200);assert.ok((await upcoming.json()).articles.some((a:any)=>a.id===imported.id));
-  const watched={...fixtureEvent,externalId:'acceptance-'+stamp};
-  const snapshot={sourceId:stamp,events:[watched]};
-  assert.equal((await eventRequest(intakeBase+'/snapshot','outsider','POST',snapshot)).status,403);
-  assert.equal((await eventRequest(intakeBase+'/watch','author','GET')).status,403);
-  const observed=await eventRequest(intakeBase+'/snapshot','boss','POST',snapshot);
-  assert.equal(observed.status,200);assert.equal((await observed.json()).existing,1);
-  const revised=await eventRequest(intakeBase+'/snapshots','boss','POST',[{sourceId:stamp,events:[{...watched,cost:'500 THB'}]}]);
-  assert.equal(revised.status,200);assert.equal((await revised.json()).results[0].changed,1);
-  const watch=await eventRequest(intakeBase+'/watch','boss','GET');
-  const alert=(await watch.json()).alerts.find((a:any)=>a.articleId===imported.id);
-  assert.ok(alert);assert.equal(alert.reason,'changed');
-  assert.equal((await db.doc('lifestyleBooks/phuket/published/'+imported.id).get()).get('content.cost'),undefined);
-  console.log('PASS approved source snapshot, private change alert and unchanged published article');
   const seed = spawn(process.execPath, ['--import', 'tsx', 'scripts/seedLifestyleIssue.ts'], { stdio: 'inherit', env: { ...process.env, GCLOUD_PROJECT: projectId } });
   assert.equal(await new Promise(resolve => seed.on('exit', resolve)), 0);
   for (const destination of ['phuket','bali']) {
@@ -141,17 +104,6 @@ try {
   }] });
   await vite.listen();
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
-  const eventAdmin=await login('boss',390);
-  await eventAdmin.getByRole('button',{name:'Афиша',exact:true}).click();
-  await eventAdmin.getByRole('heading',{name:'Актуальность событий',exact:true}).waitFor();
-  const alertCard=eventAdmin.locator('article').filter({hasText:fixtureEvent.title}).filter({hasText:'500 THB'});
-  await alertCard.getByRole('button',{name:'Зафиксировать редакционное решение',exact:true}).waitFor();
-  assert.ok(await eventAdmin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Events desk must fit mobile');
-  eventAdmin.once('dialog',d=>void d.accept('Checked synthetic source; test only'));
-  await Promise.all([eventAdmin.waitForResponse(r=>r.url().includes('/watch/'+alert.id+'/review')&&r.status()===200),alertCard.getByRole('button',{name:'Зафиксировать редакционное решение',exact:true}).click()]);
-  await alertCard.waitFor({state:'detached'});
-  await eventAdmin.close();
-  console.log('PASS mobile event monitoring desk and editorial decision');
   for (const width of [360, 390, 1440]) {
     const id = 'acceptance-' + stamp + '-' + width, title = 'Synthetic editorial ' + width;
     const path = '/api/editorial/lifestyle/phuket/articles/' + id;
@@ -285,13 +237,6 @@ try {
     await magazine.getByRole('heading', { name: storyTitle, exact: true }).waitFor();
     assert.ok(await reader.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'public reader overflow');
     await reader.screenshot({path:tmpdir()+'/lifestyle-reader-'+width+'.png',fullPage:true});
-    await reader.goto(base + '/lifestyle/phuket/category/events?lang=en&eventDate=2099-12-26&family=1&free=1&eventCategory=event%3Aworkshop');
-    await magazine.getByRole('heading',{name:fixtureEvent.title,exact:true}).waitFor();
-    assert.equal(await magazine.locator('[data-guide-id]').count(),0);
-    assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'event calendar overflow');
-    await magazine.getByRole('link',{name:new RegExp(fixtureEvent.title)}).first().click();
-    await magazine.getByRole('button',{name:'Add to trip plan'}).click();
-    await magazine.getByRole('link',{name:'Open my plan'}).waitFor();
     await reader.goto(base + '/lifestyle/bali?lang=en');
     await magazine.getByRole('link', { name: /Bali family ideas/i }).first().waitFor();
     assert.equal(await magazine.getByRole('link', { name: /without a car/i }).count(), 0);

@@ -4,9 +4,9 @@ import {useLanguage} from '../i18n'
 
 type Feed = {key:string; state:'loading'|'ready'|'error'; articles:LifestyleArticle[]}
 
-export function usePublishedArticles(dest:string, limit=8, filters=''){
+export function usePublishedArticles(dest:string, limit=8){
  const {lang}=useLanguage()
- const key='/api/lifestyle/'+dest+'/articles?'+new URLSearchParams({lang,limit:String(limit)})+(filters?'&'+filters:'')
+ const key='/api/lifestyle/'+dest+'/articles?'+new URLSearchParams({lang,limit:String(limit)})
  const [feed,setFeed]=React.useState<Feed>({key,state:'loading',articles:[]})
  React.useEffect(()=>{
   const controller=new AbortController()

@@ -23,8 +23,6 @@ const runtime = Object.keys(JSON.parse(readFileSync('package.json','utf8')).depe
 const external = [...runtime,'vite'].flatMap(name=>[name,name+'/*']);
 await server({entryPoints:['server.ts'],bundle:true,platform:'node',format:'cjs',external,
   sourcemap:false,outfile:'dist/server.cjs',define:{'import.meta.env':'{}',__OSS_SOURCE__:JSON.stringify(id),__MEDIA_ORIGIN__:JSON.stringify(media??'')}});
-await server({entryPoints:['server/lifestyleEventJob.ts'],bundle:true,platform:'node',format:'cjs',external,
-  sourcemap:false,outfile:'dist/event-jobs.cjs',define:{'import.meta.env':'{}',__OSS_SOURCE__:JSON.stringify(id),__MEDIA_ORIGIN__:JSON.stringify(media??'')}});
 if (id !== sourceId()) throw Error('Source changed during build');
 console.log('OneStopShop source',id);
 console.log('Media', media ? 'from '+media : 'served locally');
