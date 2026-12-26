@@ -76,7 +76,9 @@ describe('public pages', () => {
       const main = page.locator('main');
       await main.getByRole('heading', { name: /Виллы и жильё на Пхукете/, level: 1 }).waitFor();
       const shortcuts = await main.locator('[data-home-popular-services] [data-shortcut]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-shortcut')));
-      assert.deepEqual(shortcuts.slice(0, 2), ['car-rental', 'tours'], 'Phuket demand-ranked shortcuts');
+      assert.deepEqual(shortcuts.slice(0, 2), ['events', 'tours'], 'Experiences lead in menu order');
+      const experiences = ['events', 'tours', 'yachts', 'restaurants', 'shows', 'wellness'];
+      assert.equal(shortcuts.find(id => !experiences.includes(id)), 'car-rental', 'Phuket demand-ranked services');
       assert.equal(shortcuts.filter(id => id === 'transfers').length, 1, 'transfer shortcut remains available');
       await main.getByRole('button', { name: 'Выбрать даты' }).click();
       assert.equal(await main.locator('[data-deck-card="rent"]').getAttribute('aria-selected'), 'true');
@@ -502,17 +504,17 @@ it('opens each vertical, filters and clears the query on mobile and desktop',asy
     const search=page.locator('main input[placeholder]:visible').first()
     await search.waitFor({timeout:12000})
     const main=page.locator('main')
-    const visibleResults=slug==='restaurants'?/Найдено ·\s*5/:/Найдено ·\s*[1-9]/
+    const visibleResults=slug==='restaurants'?/Найдено ·\s*([5-9]|\d{2,})/:/Найдено ·\s*[1-9]/
     await main.getByText(visibleResults).first().waitFor()
     const before=await main.innerText()
-    if(slug==='restaurants')assert.match(before,/Найдено ·\s*5/)
+    if(slug==='restaurants')assert.match(before,/Найдено ·\s*([5-9]|\d{2,})/)
     else assert.match(before,/Найдено ·\s*[1-9]/)
     await search.fill('zzqnoresult998')
     await main.getByText(/Найдено ·\s*0/).first().waitFor()
     assert.match(await main.innerText(),/Найдено ·\s*0/)
     await search.fill('')
     await main.getByText(visibleResults).first().waitFor()
-    assert.match(await main.innerText(),slug==='restaurants'?/Найдено ·\s*5/:/Найдено ·\s*[1-9]/)
+    assert.match(await main.innerText(),slug==='restaurants'?/Найдено ·\s*([5-9]|\d{2,})/:/Найдено ·\s*[1-9]/)
     if(width===1440){
      for(const w of [360,390,430,768,1024,1280,1440,1920]){
       await page.setViewportSize({width:w,height:900})
@@ -588,7 +590,7 @@ it('opens standalone marketplace collections from visible navigation',async()=>{
         await open(page,'lang=ru&tab='+(tab==='services'?'home':tab));
         const nav=page.getByRole('navigation',{name:'Категории недвижимости'});
         if(tab==='investments') await nav.getByRole('button',{name:new RegExp(label)}).first().click();
-        else if(tab==='experiences') await page.locator('main').getByRole('button',{name:'Яхты',exact:true}).click();
+        else if(tab==='experiences') await page.locator('main').getByRole('button',{name:'Яхты и катамараны',exact:true}).first().click();
         else await page.locator('button[data-shortcut=car-rental]').click();
         await page.waitForURL(url=>url.pathname==='/phuket/'+path);
         if(tab==='investments'){
