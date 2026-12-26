@@ -120,6 +120,14 @@ export function startTranslation(source: Story): Story {
     relatedCategories: source.relatedCategories,
     ...(source.event ? { event: source.event } : {}),
     ...(source.mapUrl ? { mapUrl: source.mapUrl } : {}),
+    ...(source.organizer ? { organizer: source.organizer } : {}),
+    ...(source.eventCategory ? { eventCategory: source.eventCategory } : {}),
+    ...(source.ageRange ? { ageRange: source.ageRange } : {}),
+    ...(source.coordinates ? { coordinates: source.coordinates } : {}),
+    ...(source.isFree !== undefined ? { isFree: source.isFree } : {}),
+    ...(source.registrationRequired !== undefined ? { registrationRequired: source.registrationRequired } : {}),
+    ...(source.bookableOfferingId ? { bookableOfferingId: source.bookableOfferingId } : {}),
+    ...(source.eventStatus ? { eventStatus: source.eventStatus } : {}),
   };
 }
 export function validLink(value?: string) {
@@ -171,3 +179,167 @@ export function needsAttention(s: Story, t: Writer): string[] {
     todo.push(t('Снятие с публикации после выхода', 'Expiry after publication'));
   return todo;
 }
+
+export interface EditorialSource {
+  id: string;
+  name: string;
+  url: string;
+  category: string;
+  checkFrequency: 'daily' | 'weekly' | 'monthly';
+  status: 'active' | 'paused';
+  lastCheckedAt?: string;
+  notes?: string;
+  updatedAt?: number | null;
+}
+
+export interface EventSubmission {
+  id: string;
+  title: string;
+  sourceUrl: string;
+  startsAt: string;
+  endsAt?: string;
+  organizer?: string;
+  venue?: string;
+  area?: string;
+  category?: string;
+  cost?: string;
+  isFree?: boolean;
+  registrationRequired?: boolean;
+  summary?: string;
+  contact?: string;
+  status: 'new' | 'in_review' | 'converted' | 'rejected';
+  draftArticleId?: string;
+  reviewNote?: string;
+  createdAt?: number | null;
+  updatedAt?: number | null;
+}
+
+export interface DuplicateGroup {
+  key: string;
+  reason: 'title' | 'venue-day';
+  stories: Story[];
+}
+
+function normalizeForMatch(value?: string): string {
+  return (value || '')
+    .toLowerCase()
+    .replace(/[^a-zа-яё0-9]+/gi, ' ')
+    .trim();
+}
+
+/**
+ * Flags potential duplicate event cards in the same locale (ignoring archived items
+ * and paired RU/EN translations sharing a storyId).
+ */
+export function findEventDuplicates(stories: Story[]): DuplicateGroup[] {
+  const activeEvents = stories.filter((s) => s.kind === 'event' && s.status !== 'archived');
+  const groups: DuplicateGroup[] = [];
+  const seenGroupIds = new Set<string>();
+
+  const byTitle = new Map<string, Story[]>();
+  const byVenueDay = new Map<string, Story[]>();
+
+  for (const s of activeEvents) {
+    const normTitle = normalizeForMatch(s.title);
+    if (normTitle.length >= 4) {
+      const k = `${s.locale}:title:${normTitle}`;
+      byTitle.set(k, [...(byTitle.get(k) || []), s]);
+    }
+    const normVenue = normalizeForMatch(s.venue);
+    const startDay = (s.event?.startsAt || '').slice(0, 10);
+    if (normVenue.length >= 3 && startDay.length === 10) {
+      const k = `${s.locale}:venue:${normVenue}:${startDay}`;
+      byVenueDay.set(k, [...(byVenueDay.get(k) || []), s]);
+    }
+  }
+
+  for (const [key, list] of byTitle.entries()) {
+    if (list.length > 1) {
+      const sig = list.map((s) => s.id).sort().join(',');
+      if (!seenGroupIds.has(sig)) {
+        seenGroupIds.add(sig);
+        groups.push({ key, reason: 'title', stories: list });
+      }
+    }
+  }
+  for (const [key, list] of byVenueDay.entries()) {
+    if (list.length > 1) {
+      const sig = list.map((s) => s.id).sort().join(',');
+      if (!seenGroupIds.has(sig)) {
+        seenGroupIds.add(sig);
+        groups.push({ key, reason: 'venue-day', stories: list });
+      }
+    }
+  }
+  return groups;
+}
+
+/**
+ * Only stories already submitted to 'review', with zero validation warnings and
+ * no quarantined media assets, are eligible for batch publication.
+ * Drafts and unverified stories are NEVER eligible.
+ */
+export function isBatchPublishReady(story: Story, t: Writer): boolean {
+  if (story.status !== 'review') return false;
+  if (story.revision < 1) return false;
+  if (story.media.some((m) => Boolean(m.assetId))) return false;
+  return needsAttention(story, t).length === 0;
+}
+
+export interface EditorialQualitySummary {
+  total: number;
+  published: number;
+  eventsTotal: number;
+  eventsActive: number;
+  eventsStale: number;
+  eventsNewQueue: number;
+  changesQueue: number;
+  readyToPublish: number;
+  duplicateGroups: number;
+  withSourcesPct: number;
+  withRightsClearedMediaPct: number;
+  withLocationPct: number;
+  withCheckedDatePct: number;
+}
+
+const dummyWriter: Writer = (ru) => ru;
+
+export function computeEditorialQuality(stories: Story[], now = Date.now()): EditorialQualitySummary {
+  const nonArchived = stories.filter((s) => s.status !== 'archived');
+  const published = nonArchived.filter((s) => stage(s, now) === 'published').length;
+  const events = nonArchived.filter((s) => s.kind === 'event');
+  const eventsStale = events.filter((s) => inQueue(s, 'stale', now)).length;
+  const eventsActive = events.filter((s) => stage(s, now) === 'published' && !inQueue(s, 'stale', now)).length;
+  const eventsNewQueue = events.filter((s) => s.status === 'draft' || s.status === 'review').length;
+  const changesQueue = nonArchived.filter((s) => inQueue(s, 'corrections', now)).length;
+  const readyToPublish = nonArchived.filter((s) => isBatchPublishReady(s, dummyWriter)).length;
+  const duplicateGroups = findEventDuplicates(stories).length;
+
+  const pct = (count: number, denom: number) => (denom === 0 ? 0 : Math.round((count / denom) * 100));
+  const denom = nonArchived.length;
+  const withSources = nonArchived.filter(
+    (s) => s.sources.length > 0 && s.sources.every((src) => src.title.trim() && validLink(src.url)),
+  ).length;
+  const withRightsClearedMedia = nonArchived.filter(
+    (s) => s.media.length > 0 && s.media.every((m) => !m.assetId && Boolean(m.license.trim()) && Boolean(m.alt.trim())),
+  ).length;
+  const withLocation = nonArchived.filter((s) => Boolean(s.area?.trim() || s.venue?.trim())).length;
+  const withCheckedDate = nonArchived.filter((s) => Boolean(s.checkedAt?.trim())).length;
+
+  return {
+    total: denom,
+    published,
+    eventsTotal: events.length,
+    eventsActive,
+    eventsStale,
+    eventsNewQueue,
+    changesQueue,
+    readyToPublish,
+    duplicateGroups,
+    withSourcesPct: pct(withSources, denom),
+    withRightsClearedMediaPct: pct(withRightsClearedMedia, denom),
+    withLocationPct: pct(withLocation, denom),
+    withCheckedDatePct: pct(withCheckedDate, denom),
+  };
+}
+

@@ -1,10 +1,11 @@
 import {areaLabel} from '../domain/areaNames';
 import {editionTrip} from '../domain/editionTrip';
 import React, {useEffect, useState} from 'react';
-import {ArrowLeft, ArrowUpRight, Bookmark, CirclePlay, Link2, MapPin} from 'lucide-react';
-import {publicByline,lifestyleArticleUrl,safeLifestyleUrl,type LifestyleArticle} from '../domain/lifestyle';
-import {editionDay,editionHref,editionLink,formats,isArticle,readableDate,sectionFor,sections,type Destination,type Language} from '../domain/edition';
+import {ArrowLeft, ArrowUpRight, Bookmark, Calendar, CirclePlay, Link2, MapPin, UserCheck} from 'lucide-react';
+import {eventCategoryLabels,publicByline,lifestyleArticleUrl,safeLifestyleUrl,type LifestyleArticle} from '../domain/lifestyle';
+import {editionDay,editionHref,editionLink,eventNeedsRegistration,formats,isArticle,isEventFree,readableDate,sectionFor,sections,type Destination,type Language} from '../domain/edition';
 import {editionAction, sensitiveArticle} from '../domain/editionActions';
+import {useDailyPreferences} from '../domain/personalization';
 import {safetyUrl} from './Safety';
 import {buildAdminWhatsAppUrl} from '../utils/contactRouting';
 
@@ -53,6 +54,7 @@ type Props=EditionProps&{slug:string;back:string;saved:string[];toggle:(key:stri
 export default function LifestyleArticlePage({destination,locale,slug,back,setAlternates,saved,toggle}:Props) {
   const ru=locale==='ru';
   const t=(a:string,b:string)=>ru?a:b;
+  const {prefs,toggleFollowOrganizer,toggleReminder}=useDailyPreferences(destination);
   const [article,setArticle]=useState<LifestyleArticle>();
   const [missing,setMissing]=useState(false);
   const [failed,setFailed]=useState(false);
@@ -98,10 +100,18 @@ export default function LifestyleArticlePage({destination,locale,slug,back,setAl
   const section=sectionFor(a.topic,a.kind);
   const overdue=a.nextReviewAt&&a.nextReviewAt<=editionDay(destination);
   const sensitive=sensitiveArticle(a);
+  const freeEvent=a.kind==='event'&&isEventFree(a);
+  const needsReg=eventNeedsRegistration(a);
   const map=a.mapUrl&&safeLifestyleUrl(a.mapUrl);
+  const coordsMap=!map&&a.coordinates?`https://www.google.com/maps/search/?api=1&query=${a.coordinates.lat},${a.coordinates.lng}`:null;
+  const mapHref=map||coordsMap;
   const lead=a.media.find(m=>m.kind==='image' && safeLifestyleUrl(m.url));
   const itinerary=editionTrip(new URLSearchParams(location.search),destination);
-  const links=overdue||a.eventPast||sensitive?[]:Array.from(new Set(a.relatedCategories)).map(k=>editionLink(k,destination,locale,a.area,itinerary)).filter(Boolean).slice(0,2);
+  const showCommercialLinks=!(freeEvent&&!a.bookableOfferingId);
+  const links=overdue||a.eventPast||sensitive||!showCommercialLinks?[]:Array.from(new Set(a.relatedCategories)).map(k=>editionLink(k,destination,locale,a.area,itinerary)).filter(Boolean).slice(0,2);
+  const inCalendar=prefs.reminders.some(r=>r.itemKey===key);
+  const followingOrganizer=Boolean(a.organizer&&prefs.followedOrganizers.includes(a.organizer));
+  const categoryLabel=a.eventCategory?eventCategoryLabels[a.eventCategory][ru?0:1]:'';
   const returnToResults=(e:React.MouseEvent)=>{
     if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
     try{
@@ -124,7 +134,7 @@ export default function LifestyleArticlePage({destination,locale,slug,back,setAl
     {sensitive&&destination==='phuket'&&<a className="ed-link mt-3" href={safetyUrl(locale)}>{t('Экстренные номера и помощь на Пхукете','Phuket emergency numbers and help')} →</a>}
     <header className="pt-6 sm:pt-10">
       <a href={editionHref(destination,locale,section,itinerary)} className="ed-kicker">{sections[section][ru?0:1]}</a>
-      <span className="ed-kicker"> · {formats[a.kind]?.[ru?0:1]}{a.area?' · '+areaLabel(a.area,t):''}</span>
+      <span className="ed-kicker"> · {formats[a.kind]?.[ru?0:1]}{categoryLabel?' · '+categoryLabel:''}{a.area?' · '+areaLabel(a.area,t):''}</span>
       <h1 lang={a.locale} className="mt-3 text-3xl sm:text-5xl font-extrabold tracking-tight text-balance leading-[1.1]">{a.title}</h1>
       <p lang={a.locale} className="max-w-[65ch] my-5 text-lg sm:text-xl text-body leading-relaxed">{a.summary}</p>
       <div className="flex gap-x-4 gap-y-1 flex-wrap text-sm text-muted">
@@ -133,15 +143,34 @@ export default function LifestyleArticlePage({destination,locale,slug,back,setAl
         <span>{t('Проверено','Checked')} <time dateTime={a.checkedAt}>{date(a.checkedAt)}</time></span>
       </div>
       {a.disclosure&&<p className="border-l-2 border-ochre pl-3 mt-4 text-sm font-medium">{a.disclosure}</p>}
-      {(overdue||a.eventPast)&&<p className="rounded-card bg-mist p-4 mt-4 text-ochre font-semibold">
-        {a.eventPast?t('Событие завершилось','This event has ended'):t('Информация требует повторной проверки. Сверьтесь с первоисточниками.','This guide is due for review. Check the original sources before acting.')}</p>}
+      {(overdue||a.eventPast||a.eventStatus==='cancelled'||a.eventStatus==='postponed')&&<p className="rounded-card bg-mist p-4 mt-4 text-ochre font-semibold">
+        {a.eventStatus==='cancelled'
+          ?t('Мероприятие отменено организатором.','This event has been cancelled by the organizer.')
+          :a.eventStatus==='postponed'
+            ?t('Дата мероприятия перенесена. Сверьтесь с официальным источником.','This event has been postponed. Check the official source.')
+            :a.eventPast
+              ?t('Событие завершилось','This event has ended')
+              :t('Информация требует повторной проверки. Сверьтесь с первоисточниками.','This guide is due for review. Check the original sources before acting.')}</p>}
     </header>
     {lead&&<Asset media={lead} lang={locale} lead/>}
     <div className="max-w-[68ch] mx-auto mt-7 leading-relaxed">
-      {(a.event||a.cost||a.venue||map)&&<section className="rounded-card p-5 bg-brand-50 mb-6 space-y-2 text-body">
-        {a.event&&<p className="font-semibold">{date(a.event.startsAt)}{a.event.endsAt!==a.event.startsAt?' – '+date(a.event.endsAt):''} · {destination==='phuket'?'UTC+7':'UTC+8'}</p>}
-        {a.venue&&<p>{a.venue}</p>}{a.cost&&<p>{a.cost}</p>}
-        {map&&<a className="ed-link" href={map} target="_blank" rel="noopener noreferrer" onClick={()=>editionAction(destination,'map',a)}><MapPin size={17}/>{t('Открыть карту','Open map')}</a>}
+      {(a.event||a.cost||a.venue||a.organizer||a.ageRange||freeEvent||needsReg||mapHref)&&<section className="rounded-card p-5 bg-brand-50 mb-6 space-y-2 text-body">
+        {a.event&&<p className="font-semibold text-ink">{date(a.event.startsAt)}{a.event.endsAt!==a.event.startsAt?' – '+date(a.event.endsAt):''} · {destination==='phuket'?'UTC+7':'UTC+8'}</p>}
+        {a.venue&&<p>{a.venue}{a.area?' · '+areaLabel(a.area,t):''}</p>}
+        {a.organizer&&<p>{t('Организатор','Organizer')}: <strong className="text-ink">{a.organizer}</strong></p>}
+        {(freeEvent||a.cost)&&<p className={freeEvent?'font-semibold text-confirmed':''}>{freeEvent?t('Вход свободный (бесплатно)','Free admission'):a.cost}</p>}
+        {(a.ageRange||needsReg)&&<p className="text-sm text-muted">
+          {[a.ageRange?`${t('Возраст','Age')}: ${a.ageRange}`:'',needsReg?t('Требуется предварительная регистрация','Advance registration required'):''].filter(Boolean).join(' · ')}
+        </p>}
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          {mapHref&&<a className="ed-link" href={mapHref} target="_blank" rel="noopener noreferrer" onClick={()=>editionAction(destination,'map',a)}><MapPin size={17}/>{t('Открыть на карте','Open on map')}</a>}
+          {a.event?.startsAt&&!a.eventPast&&<button type="button" className="ed-link" aria-pressed={inCalendar} onClick={()=>toggleReminder({itemKey:key,title:a.title,date:a.event!.startsAt.slice(0,10),href:lifestyleArticleUrl(a),kind:'event'})}>
+            <Calendar size={17}/>{inCalendar?t('В моём календаре','In my calendar'):t('Добавить в мой план','Add to my plan')}
+          </button>}
+          {a.organizer&&<button type="button" className="ed-link" aria-pressed={followingOrganizer} onClick={()=>toggleFollowOrganizer(a.organizer!)}>
+            <UserCheck size={17}/>{followingOrganizer?t('Вы подписаны на организатора','Following organizer'):t('Подписаться на организатора','Follow organizer')}
+          </button>}
+        </div>
       </section>}
       <div lang={a.locale} className="space-y-5 text-lg text-body">
         {a.body.split(/\n\s*\n/).map((p,i)=>p.startsWith('## ')?<h2 key={i} className="text-2xl text-ink font-bold mt-8">{p.slice(3)}</h2>:<p className="whitespace-pre-line" key={i}>{p}</p>)}

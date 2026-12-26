@@ -104,12 +104,39 @@ export const niches = [
   ],
   [
     'experiences',
+    'family',
+    'Семейный досуг',
+    'Family leisure',
+    'exp',
+    'hub:family',
+    'c08',
+  ],
+  [
+    'experiences',
+    'sports',
+    'Спорт и активный отдых',
+    'Sports & active',
+    'exp',
+    'hub:sports',
+    'c08',
+  ],
+  [
+    'experiences',
     'wellness',
-    'Спа, велнес и отдых',
-    'Spa, wellness & leisure',
+    'Спа и велнес',
+    'Spa & wellness',
     'exp',
     'wellness_nature',
     'c08',
+  ],
+  [
+    'experiences',
+    'attractions',
+    'Развлечения и достопримечательности',
+    'Attractions & sights',
+    'exp',
+    'hub:attractions',
+    'c09',
   ],
   [
     'services',
@@ -265,6 +292,9 @@ export function experienceCollection(query:string) {
   if (/^(restaurants?|ресторан[ы]?|рестораны и гастрономия|гастрономия|restaurants & dining|dining)$/.test(q)) return {vertical:'restaurants',query:''};
   if (/^(экскурсии|tours)$/.test(q)) return {vertical:'hub:tours',query:''};
   if (/^(шоу|шоу и билеты|shows|shows & tickets)$/.test(q)) return {vertical:'shows_events',query:''};
+  if (/^(с детьми|семейный досуг|для детей|детям|family|family leisure|kids)$/.test(q)) return {vertical:'hub:family',query:''};
+  if (/^(спорт|спорт и активный отдых|активный отдых|гольф|дайвинг|серфинг|sports?|active|golf|diving)$/.test(q)) return {vertical:'hub:sports',query:''};
   if (/^(спа|велнес|спа и велнес|спа, велнес и отдых|spa|wellness|spa & wellness|spa, wellness & leisure)$/.test(q)) return {vertical:'wellness_nature',query:''};
+  if (/^(развлечения|достопримечательности|развлечения и достопримечательности|attractions|sights)$/.test(q)) return {vertical:'hub:attractions',query:''};
   return undefined;
 }
