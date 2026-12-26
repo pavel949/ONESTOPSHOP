@@ -8,7 +8,7 @@ import {
   editionDay,
   readableDate,
   storyItem,
-  withinPeriod,
+  withinPeriod, eventCategories,
   type Destination,
   type Language,
 } from '../domain/edition';
@@ -41,11 +41,21 @@ export function EventsAgendaShowcase({
   const editionDest: Destination = destinationId === 'bali' ? 'bali' : 'phuket';
   const editionLang: Language = lang === 'ru' ? 'ru' : 'en';
   const supportsEditorial = destinationId === 'phuket' || destinationId === 'bali';
-  const feed = usePublishedArticles(editionDest, 200);
+
   const [period, setPeriod] = useState<AgendaPeriod>('upcoming');
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedArea, setSelectedArea] = useState('');
 
+  const [query,setQuery]=useState('');
+  const [category,setCategory]=useState('');
+  const [flags,setFlags]=useState<string[]>([]);
+  const filters=new URLSearchParams({section:'events'});
+  if(query.trim())filters.set('q',query.trim());
+  if(category)filters.set('eventCategory',category);
+  if(period==='date'&&selectedDate)filters.set('eventDate',selectedDate);
+  else if(period!=='upcoming'&&period!=='date')filters.set('when',period);
+  flags.forEach(flag=>filters.set(flag,'1'));
+  const feed=usePublishedArticles(editionDest,200,filters.toString());
   const localDay = useMemo(() => editionDay(editionDest), [editionDest]);
 
   const editorialEvents = useMemo(() => {
@@ -72,9 +82,9 @@ export function EventsAgendaShowcase({
     return editorialEvents.filter((a) => {
       if (selectedArea && areaKey(a.area || '') !== selectedArea) return false;
       if (!activeWhen) return true;
-      return withinPeriod(storyItem(a), activeWhen, localDay, editionDest);
+      return withinPeriod(storyItem(a), period==='date'?'today':activeWhen, period==='date'?selectedDate:localDay, editionDest);
     });
-  }, [editorialEvents, selectedArea, activeWhen, localDay, editionDest]);
+  }, [editorialEvents, selectedArea, activeWhen, localDay, editionDest,period,selectedDate]);
 
   const highlightedShows = useMemo(() => catalogShows.slice(0, 3), [catalogShows]);
 
@@ -92,6 +102,16 @@ export function EventsAgendaShowcase({
 
   return (
     <div className="space-y-6" data-events-agenda="">
+      <div className="flex flex-wrap items-center gap-2">
+        <input type="search" className="min-w-0 flex-auto border border-line rounded-ctl p-3" maxLength={100} aria-label={t('Поиск событий','Search events')} placeholder={t('Событие, площадка или район','Event, venue or area')} value={query} onChange={e=>setQuery(e.target.value)}/>
+        <select aria-label={t('Категория','Category')} className="rounded-ctl border border-line p-3 max-w-full" value={category} onChange={e=>setCategory(e.target.value)}>
+          <option value="">{t('Все категории','All categories')}</option>
+          {Object.entries(eventCategories).map(([id,label])=><option key={id} value={id}>{label[lang==='ru'?0:1]}</option>)}
+        </select>
+        {[['family',t('С детьми','With kids')],['free',t('Бесплатно','Free')],['indoor',t('В помещении','Indoors')]].map(([key,label])=><button type="button" key={key} aria-pressed={flags.includes(key)} className="min-h-11 rounded-ctl border border-line px-3 aria-pressed:bg-brand aria-pressed:text-white" onClick={()=>setFlags(prev=>prev.includes(key)?prev.filter(v=>v!==key):[...prev,key])}>{label}</button>)}
+        <button type="button" className="min-h-11 underline" onClick={()=>{setFlags([]);setCategory('');setQuery('');setSelectedArea('');handleDateChange('')}}>{t('Сбросить всё','Reset all')}</button>
+        <a className="min-h-11 inline-flex items-center text-brand underline" href={'/lifestyle/'+editionDest+'/category/events?lang='+editionLang+'#submit-event'}>{t('Предложить событие','Submit an event')}</a>
+      </div>
       <div className="rounded-card border border-line bg-field p-4 sm:p-5 space-y-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div

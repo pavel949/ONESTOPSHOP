@@ -558,6 +558,8 @@ export default function Consoles({
     let tries=0
     const timer=window.setInterval(()=>{
       const node=document.querySelector(selector)
+      if(node instanceof HTMLDetailsElement)node.open=true
+      if(node instanceof HTMLButtonElement&&node.hasAttribute('data-developer-tab'))node.click()
       if(node)node.scrollIntoView({block:'start'})
       if(node||++tries>40)window.clearInterval(timer)
     },100)
@@ -870,11 +872,18 @@ Internal statement only. Not a tax receipt or proof of transfer.
   const menuExtras: MenuExtra[] = [...(isAdmin ? [caseCentre,...siteTools] : []),...accountTools];
   // Tools that open their own window or page stand next to the sections of the same question.
   const groupTools: MenuExtra[] = !currentGroup ? [] : currentGroup.title===groupLook.clients[0] ? [caseCentre] : currentGroup.title===groupLook.site[0] ? siteTools : [];
+  const eventDesk='/lifestyle/editorial?destination='+activeDestinationId+'&lang='+lang+'&desk=events';
+  const hasEvents=activeDestinationId==='phuket'||activeDestinationId==='bali';
+  const [createOpen,setCreateOpen]=useState(false);
+  const [listFilter,setListFilter]=useState<''|'gaps'|'review'>('');
+  React.useEffect(()=>{if(consoleView==='listings')setListFilter('')},[consoleView]);
   const addOptions: AddOption[] = [
+    ...(hasEvents?[{label:t('Мероприятие','Calendar event'),hint:t('Разовая дата, фестиваль или мастер-класс','Dated event, festival or workshop'),run:()=>location.assign(eventDesk)}]:[]),
     ...(onCreateComplex ? [{label:t('Жильё','Property'),hint:t('Аренда и продажа, код объекта и тарифы','Rentals and sales, property ID and rates'),run:()=>{setEditingComplex(null);setStudioOpen(true)}}] : []),
     ...(onCreateProvider ? [{label:t('Услуга','Service'),hint:t('Fast Track, трансферы, визы, юристы, уборка','Fast Track, transfers, visas, legal, cleaning'),run:openServiceForm}] : []),
     ...(onCreateOffering && catalogServices.length ? [{label:t('Услуга из каталога','Catalogue service'),hint:t('Цветы и другие разделы каталога услуг','Flowers and other service sections'),run:()=>openSupplierForm(true)}] : []),
     ...(onCreateOffering ? [{label:t('Впечатление','Experience'),hint:t('Яхты, морские туры, шеф-повара, гольф, шоу','Yachts, sea tours, chefs, golf and shows'),run:()=>openSupplierForm(false)}] : []),
+    {label:t('Поставщик','Supplier'),hint:t('Приглашение по направлению','Invite by business category'),run:()=>openPart('partners','[data-invite]')},
     {label:t('Автомобиль или яхта в аренду','Car or yacht for rent'),hint:t('Цена за день и неделю, вместимость','Daily and weekly price, capacity'),run:()=>openPart('provider','.fleet-studio')},
   ];
 
@@ -981,6 +990,29 @@ Internal statement only. Not a tax receipt or proof of transfer.
           </div>
 
         {isAdmin&&currentUid&&<React.Suspense fallback={<p>Загрузка…</p>}>
+          {consoleView==='overview'&&<section data-admin-start className="space-y-4 rounded-card border border-line p-4 mb-5">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <h2 className="text-xl font-bold">{t('Рабочая очередь','Work queue')}</h2>
+              <button type="button" aria-expanded={createOpen} className="rounded-ctl min-h-11 px-5 bg-brand text-white font-semibold" onClick={()=>setCreateOpen(!createOpen)}>{t('+ Создать','+ Create')}</button>
+            </div>
+            {createOpen&&<div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{addOptions.map(o=><button key={o.label} className="rounded-ctl border border-line text-left p-3 hover:bg-mist" onClick={()=>{setCreateOpen(false);o.run()}}><strong>{o.label}</strong><span className="block text-sm text-muted">{o.hint}</span></button>)}</div>}
+            <div className="grid gap-2 sm:grid-cols-3">
+              {([{label:t('Карточки на проверке','Listings for review'),count:pendingTotal,target:'admin'},{label:t('Заявки партнёров','Partner applications'),count:pendingPartnersCount,target:'partners'},{label:t('Новые обращения','New enquiries'),count:openEnquiriesCount,target:'crm'}] as const).map(x=><button key={x.target} className="flex justify-between gap-2 rounded-ctl bg-mist p-3 text-left" onClick={()=>setConsoleView(x.target)}>{x.label}<strong>{x.count}</strong></button>)}
+            </div>
+            <div className="flex flex-wrap gap-x-5 text-brand text-sm font-semibold">
+              <button className="min-h-11" onClick={()=>{setListFilter('gaps');setConsoleView('listings')}}>{t('Неполные карточки','Incomplete listings')}</button>
+              <button className="min-h-11" onClick={()=>openPart('partners','[data-invite]')}>{t('Пригласить поставщика','Invite a supplier')}</button>
+              {hasEvents&&<a className="inline-flex items-center min-h-11" href={eventDesk}>{t('Мероприятия и заявки','Events and submissions')}</a>}
+            </div>
+            <details className="border-t border-line">
+              <summary className="cursor-pointer font-semibold py-3">{t('Импорт и обновление цен','Import and update prices')}</summary>
+              <div className="flex gap-3 flex-wrap text-sm">
+                <button className="min-h-11 rounded-ctl bg-mist px-3" onClick={()=>openPart('developers','[data-developer-tab=units]')}>{t('Недвижимость · Excel, CSV, Google Drive','Properties · Excel, CSV, Google Drive')}</button>
+                <button className="min-h-11 rounded-ctl bg-mist px-3" onClick={()=>openPart('provider','[data-supplier-import]')}>{t('Услуги и впечатления · CSV, цены в USD','Services and experiences · CSV, USD prices')}</button>
+                <button className="min-h-11 rounded-ctl bg-mist px-3" onClick={()=>setConsoleView('offers')}>{t('Письма поставщиков · Gmail','Supplier mail · Gmail')}</button>
+              </div>
+            </details>
+          </section>}
           {consoleView==='overview'&&<AnswerDesk focus={requestFocus} shown={()=>focusRequest('')} openLead={lead=>{if(lead.source)openDeal(lead.id);else{focusCase(lead.id);setConsoleView('crm')}}}/>}
           {consoleView==='overview'&&<IncidentSummary destination={activeDestinationId} open={()=>setConsoleView('tasks')}/>}
           {consoleView==='overview'&&<Operations enterCrm={entry=>{enterCrm(entry);setConsoleView('crm')}} uid={currentUid}
@@ -2010,10 +2042,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
         )}
 
         {consoleView === 'listings' && isAdmin && (
-          <ListingDesk key={activeDestinationId} destination={activeDestinationId} projects={propertyComplexes} uid={currentUid??''} build={buildListings} refresh={onRefresh} notify={notify} supplier={supplierName} requests={listingRequests}
+          <><div className="flex gap-4 flex-wrap text-sm font-semibold text-brand">
+            {hasEvents&&<a className="inline-flex items-center min-h-11" href={eventDesk}>{t('Календарь и модерация событий','Calendar and event review')} →</a>}
+            <button className="min-h-11" onClick={()=>setConsoleView('offers')}>{t('Входящие предложения','Incoming offers')} →</button>
+          </div>
+          <ListingDesk initialState={listFilter} key={activeDestinationId} destination={activeDestinationId} projects={propertyComplexes} uid={currentUid??''} build={buildListings} refresh={onRefresh} notify={notify} supplier={supplierName} requests={listingRequests}
             editHome={id=>{const home=propertyComplexes.find(p=>p.id===id);if(home){setEditingComplex(home);setStudioOpen(true)}}}
             calendar={row=>row.groups.includes('rent')?openPart('owner','#host-week'):openPart('provider','.availability-panel')}
-            add={addOptions}/>
+            add={addOptions}/></>
         )}
         {consoleView === 'admin' && (
           <motion.div

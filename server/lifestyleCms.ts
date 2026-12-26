@@ -6,7 +6,7 @@ import { ledgerDb, requireUser, BOOTSTRAPPED_ADMIN_EMAIL } from './ledger';
 
 import { idPattern, slugPattern, only, normalizeDraft, validLifestyleContent, localDay, needsSafetyReview, pastEvent } from './lifestyleContent';
 import type { LifestyleArticle } from '../src/domain/lifestyle';
-import { editionDay, editionFilters, storyItem, matchItem, type Destination } from '../src/domain/edition';
+import { editionDay, editionFilters, eventStartKey, eventFilters, validEventDay, eventCategories, storyItem, matchItem, type Destination } from '../src/domain/edition';
 export {validLifestyleContent, type LifestyleContent} from './lifestyleContent';
 
 type Actor = { uid: string; email?: string };
@@ -75,6 +75,7 @@ export async function saveLifestyleArticle(db: Firestore, actor: Actor, destinat
         fail(400,'Verification and capture dates cannot be in the future');
       if (content.expiresAt && Date.parse(content.expiresAt)<=Date.now()) fail(400,'Story has expired');
       const release = Math.max(Date.now(),content.publishAt ? Date.parse(content.publishAt) : 0);
+      if (pastEvent(content,destination,release)) fail(400,'Event has ended before publication');
       if (needsSafetyReview(content,destination,release)) fail(400,'Update the safety review date before publication');
     }
     await assertLifestyleAssetReferences(db,destination,content.media,tx);
@@ -195,18 +196,52 @@ async function listArticles(db:Firestore,destination:string,query:Record<string,
     || [topic,section].some(v=>v!==undefined && (typeof v!=='string'|| v.length>150)))
     fail(400,'Invalid article query');
   const parameters=new URLSearchParams();
-  for(const key of ['audience','q','area','kind','when']){
+  for(const key of ['audience','q','area','kind','when',...eventFilters]){
     const value=query[key];
     if(value===undefined) continue;
     if(typeof value!=='string' || value.length>150) return fail(400,'Invalid article filter');
     parameters.set(key,value);
   }
   const filters=editionFilters(parameters);
+  if ((filters.has('eventDate')&&!validEventDay(filters.get('eventDate')!))
+    || (filters.has('eventCategory')&&!Object.hasOwn(eventCategories,filters.get('eventCategory')!))
+    || ['family','free','indoor'].some(k=>filters.has(k)&&filters.get(k)!=='1')) fail(400,'Invalid event filter');
   const island=destination as Destination;
   const time=editor?'updatedAt':'publishedAt';
   const articles:LifestyleArticle[]=[];
   const now=Date.now();
   const day=editionDay(island,new Date(now));
+  // Calendar pages need chronological order, not the publication order of the magazine.
+  // The existing single-field event-end index excludes non-events and distant archives.
+  // A two-day lookback covers offset representations; exact expiry and local dates
+  // are still checked below. Sorting the eligible bounded-horizon records by instant
+  // also handles all-day events and explicit offsets consistently.
+  if (!editor && section==='events') {
+    const after=cursor===undefined?null:decodeCursor(cursor);
+    if (after && typeof after[0]!=='number') return fail(400,'Invalid event cursor');
+    const eventBase=db.collection(root(destination)+'/published')
+      .orderBy('content.event.endsAt','asc').orderBy(FieldPath.documentId(),'asc').limit(100);
+    const floor=new Date(Date.parse(day)-2*86400000).toISOString().slice(0,10);
+    let scan=archive==='1'?eventBase:eventBase.startAt(floor);
+    while (true) {
+      const batch=await scan.get();
+      for (const doc of batch.docs) {
+        const data=doc.data();
+        if (data.destination!==destination || (lang && data.content?.locale!==lang)) continue;
+        const article=publicLifestyleArticle(doc.id,data,now,archive==='1');
+        if (!article || (topic && article.topic!==topic) || !matchItem(storyItem(article),'events',filters,day,island)) continue;
+        const start=eventStartKey(article);
+        if (!Number.isFinite(start)) continue;
+        if(after&&(start<(after[0] as number)||(start===after[0]&&article.id<=after[1]))) continue;
+        articles.push(article);
+      }
+      if(batch.size<100)break;
+      scan=eventBase.startAfter(batch.docs.at(-1)!);
+    }
+    articles.sort((a,b)=>eventStartKey(a)-eventStartKey(b)||(a.id<b.id?-1:a.id>b.id?1:0));
+    const result=articles.slice(0,limit),last=result.at(-1);
+    return {articles:result,nextCursor:articles.length>limit&&last?encodeCursor(eventStartKey(last),last.id):null};
+  }
   const pageSize=Math.min(100,Math.max(24,limit+1));
   const base=db.collection(root(destination)+(editor?'/drafts':'/published'))
     .orderBy(time,'desc').orderBy(FieldPath.documentId(),'desc').limit(pageSize);

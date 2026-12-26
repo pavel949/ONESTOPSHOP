@@ -29,9 +29,10 @@ export type AddOption = {label: string; hint: string; run: () => void}
 const page = 50
 const chip = 'min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold '
 
-export default function ListingDesk({build, refresh, notify, supplier, requests, editHome, calendar, add, destination, projects, uid}: {
+export default function ListingDesk({initialState,build, refresh, notify, supplier, requests, editHome, calendar, add, destination, projects, uid}: {
   /** Rows depend on the removed set, which only this desk loads. */
   key?: string
+  initialState?:ListingFilter['state']
   build: (trash: ReadonlySet<string>) => ListingRow[]
   refresh: () => Promise<void>
   notify: (text: string, kind?: 'error' | 'success') => void
@@ -57,7 +58,7 @@ export default function ListingDesk({build, refresh, notify, supplier, requests,
   const [trashDown, setTrashDown] = useState(false)
   const [text, setText] = useState('')
   const [group, setGroup] = useState<ListingGroup | ''>('')
-  const [state, setState] = useState<ListingFilter['state']>('')
+  const [state, setState] = useState<ListingFilter['state']>(initialState||'')
   const [limit, setLimit] = useState(page)
   const [busy, setBusy] = useState('')
   const [pickedKey, pick] = useState('')

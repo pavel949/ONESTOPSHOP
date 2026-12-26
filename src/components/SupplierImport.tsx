@@ -98,7 +98,7 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,servi
         'Import not confirmed. Refresh and check the data before retrying.'));
     } finally { setBusy(false); }
   }
-  return <details className="lg:col-span-3 min-w-0 rounded-card bg-white border border-line px-4 py-2 text-sm">
+  return <details data-supplier-import className="lg:col-span-3 min-w-0 rounded-card bg-white border border-line px-4 py-2 text-sm">
     <summary className="cursor-pointer py-3 font-semibold text-brand">
       {thai?'นำเข้าบริการและกิจกรรมจากตาราง':t('Загрузка услуг и впечатлений из таблицы','Import services and experiences from a spreadsheet')}
     </summary>

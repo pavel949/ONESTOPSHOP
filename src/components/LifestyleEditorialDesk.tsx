@@ -22,6 +22,7 @@ import {
 } from '../domain/editorialWorkflow';
 import { deskButton, deskField, primaryButton, StoryEditor, StoryPreview } from './LifestyleStoryEditor';
 import LifestyleMediaDesk from './LifestyleMediaDesk';
+import {EventIntakeDesk} from './LifestyleEventIntake';
 import LifestyleIssueDesk from './LifestyleIssueDesk';
 
 const tabs = {
@@ -110,7 +111,7 @@ export default function LifestyleEditorialDesk() {
 function Session({ uid, destination }: { uid: string; destination: Island; key?: string }) {
   const { t, lang } = useLanguage();
   const [role, setRole] = useState<Role | null>(null),
-    [tab, setTab] = useState<Tab>('articles');
+    [tab, setTab] = useState<Tab>(()=>new URLSearchParams(location.search).get('desk')==='events'?'events':'articles');
   const [message, say] = useState(''),
     [items, setItems] = useState<Story[]>([]);
   const [article, select] = useState<Story | null>(null),
@@ -827,6 +828,7 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
         />
       ) : tab === 'events' ? (
         <section className="space-y-4">
+          {role==='admin'&&<EventIntakeDesk destination={destination} locale={lang} onDrafts={()=>void load()}/>}
           <button
             className={primaryButton}
             disabled={busy}
